@@ -19,7 +19,7 @@ namespace Emberline.UI
     /// </summary>
     public class EmberHud : MonoBehaviour
     {
-        private enum Screen { None, Login, MenuRoot, Story, Fight, Bio, Skills, Codex, Briefing, Hud, Result, Weapons, Arms, March, Forge, Chapter }
+        private enum Screen { None, Login, MenuRoot, Story, Fight, Bio, Skills, Codex, Briefing, Hud, Result, Weapons, Arms, March, Forge, Chapter, Wallet }
 
         private GameManager _gm;
         private Health _health;
@@ -56,7 +56,9 @@ namespace Emberline.UI
         private Image _vignette;
         private float _vignetteT;
         private int _waveStamp = -1;
-        private bool _doubleRewardClaimed;
+        private RectTransform _bannerSlot;
+        private readonly List<(TMP_Text label, AdPlacement placement)> _offerLabels = new();
+        private float _offerPoll;
         private TMP_Text _hpLabel, _bossLabel, _waveLabel, _comboText, _objectiveText, _bannerText, _hintText;
 
         /// <summary>
@@ -236,7 +238,12 @@ namespace Emberline.UI
         // ------------------------------------------------------------ lifetime
 
         private void OnEnable() => Live = this;
-        private void OnDisable() { if (Live == this) Live = null; }
+        private void OnDisable()
+        {
+            if (Live != this) return;
+            Live = null;
+            MonetizationManager.HideMenuBanner();
+        }
 
         private void Start()
         {
@@ -289,6 +296,7 @@ namespace Emberline.UI
             // buttons and the movement hint sitting on top of it.
             HideForCinematic();
             DrawObjectiveIndicator();
+            UpdateAdUi();
 
             if (_gm == null) return;
             ReadStick();
@@ -327,8 +335,10 @@ namespace Emberline.UI
 
         private void SetScreen(Screen s)
         {
-            if (s is Screen.Hud or Screen.Briefing or Screen.MenuRoot) _doubleRewardClaimed = false;
             _screen = s;
+            _bannerSlot = null;
+            _offerLabels.Clear();
+            PreloadAds(s);
             if (_screenRoot != null)
             {
                 if (Application.isPlaying) Destroy(_screenRoot.gameObject);
@@ -360,6 +370,7 @@ namespace Emberline.UI
                 case Screen.Arms: BuildArms(); break;
                 case Screen.March: BuildMarchBriefing(); break;
                 case Screen.Forge: BuildForge(); break;
+                case Screen.Wallet: BuildWallet(); break;
                 case Screen.Briefing: BuildBriefing(); break;
                 case Screen.Hud: BuildHud(); break;
                 case Screen.Result: BuildResult(); break;
@@ -486,7 +497,7 @@ namespace Emberline.UI
                 ("THE ROAD NORTH", Endless.RunStats.BestScore > 0
                     ? $"Best {Endless.RunStats.BestScore:N0} pts\nSeven countries, no end"
                     : "Seven countries, no end", () => SetScreen(Screen.March)),
-                ("THE FORGE", $"{Core.Wallet.Ryo:N0} ryo\nUpgrades and dyes", () => SetScreen(Screen.Forge)),
+                ("THE FORGE", $"Store · {Core.Wallet.Ryo:N0} ryo\nUpgrade with your coins", () => SetScreen(Screen.Forge)),
                 ("SKILLS", $"{SkillTree.Shards} shards\n{SkillTree.OwnedCount}/{SkillTree.Nodes.Count} learned",
                     () => SetScreen(Screen.Skills)),
                 ("SETTINGS", $"{Difficulty.Name}\nControls, audio, gyro", ToggleSettings),
@@ -501,8 +512,34 @@ namespace Emberline.UI
                 ModeCard(i + 1, label, sub, new Vector2(cx, cy), new Vector2(cardW, cardH), go);
             }
 
-            UiKit.Label(_screenRoot, "v" + Application.version, 13, UiKit.Faint, new Vector2(1, 0),
-                new Vector2(-40, 30), new Vector2(200, 18), align: TextAnchor.MiddleRight);
+            // Above the cards: where coins go (the store) and where they come from.
+            UiKit.MakeButton(_screenRoot, "STORE  ·  UPGRADE WITH YOUR COINS", new Vector2(0, 1),
+                new Vector2(gridX + 220, -52), new Vector2(440, 56), () => SetScreen(Screen.Forge), 16);
+            if (AnyWalletOffer())
+            {
+                var claimable = System.Array.Exists(WalletOffers, p =>
+                    MonetizationManager.Instance.IsOffered(p) && MonetizationManager.Instance.Status(p).Available);
+                var wallet = UiKit.MakeButton(_screenRoot,
+                    $"WALLET  ·  {Core.Wallet.Ryo:N0} RYO" + (claimable ? "  ·  FREE" : ""), new Vector2(1, 1),
+                    new Vector2(-200, -52), new Vector2(320, 56), () => SetScreen(Screen.Wallet), 16, primary: true);
+                var edge = wallet.gameObject.AddComponent<Outline>();
+                edge.effectColor = UiKit.EmberBright;
+                edge.effectDistance = new Vector2(2, 2);
+            }
+
+            // With a banner, the bottom-right corner is kept clear for it (below
+            // the cards, right of LOGOUT) and the version moves to the top.
+            var banner = MonetizationManager.Instance.IsOffered(AdPlacement.MenuBanner);
+            if (banner)
+            {
+                _bannerSlot = UiKit.Group(_screenRoot, "BannerSlot");
+                _bannerSlot.offsetMin = new Vector2(928, 0);
+                _bannerSlot.offsetMax = new Vector2(0, gridY - 2 * cardH - gap - 8);
+            }
+            UiKit.Label(_screenRoot, "v" + Application.version, 13, UiKit.Faint,
+                banner ? new Vector2(0, 1) : new Vector2(1, 0),
+                banner ? new Vector2(200, -20) : new Vector2(-40, 30), new Vector2(200, 18),
+                align: banner ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
         }
 
         // --------------------------------------------------------------- login
@@ -1646,6 +1683,13 @@ namespace Emberline.UI
 
             UiKit.MakeButton(_screenRoot, "THE ROAD", new Vector2(0f, 0f), new Vector2(150, 48),
                 new Vector2(140, 46), () => { Sfx3D.Back(); SetScreen(Screen.March); }, 18);
+
+            if (MonetizationManager.Instance.IsOffered(AdPlacement.ForgeSupplies))
+            {
+                OfferStatus(AdPlacement.ForgeSupplies, new Vector2(1f, 0f), new Vector2(-300, 106));
+                OfferButton(AdPlacement.ForgeSupplies, $"FORGE SUPPLIES {RewardText(AdPlacement.ForgeSupplies)} (AD)",
+                    new Vector2(1f, 0f), new Vector2(-300, 60), new Vector2(380, 52));
+            }
         }
 
         /// <summary>Filled/empty pips for an upgrade track.</summary>
@@ -2514,8 +2558,12 @@ namespace Emberline.UI
         {
             if (_gm.State != GameManager.Phase.Playing)
             {
-                EmberInput.TouchActive = false;
+                // A finger lifted off a result card is never seen here, and a
+                // destroyed button sends no PointerUp. Let go of everything, or a
+                // revived Renzo keeps the old stick (a slow creep) or crouch.
+                _stickFinger = -1;
                 _camFinger = -1;
+                EmberInput.ResetHeld();
                 return;
             }
 
@@ -2700,7 +2748,7 @@ namespace Emberline.UI
             }
 
             var buttons = new System.Collections.Generic.List<(string label, System.Action action)>();
-            if (!_doubleRewardClaimed && _gm.ShardsEarned > 0)
+            if (_gm.CanDoubleVictory && MonetizationManager.Instance.IsOffered(AdPlacement.DoubleVictory))
             {
                 buttons.Add(($"+ 2X SHARDS (+{_gm.ShardsEarned}) (AD)", () => PromptDoubleRewardVictory()));
             }
@@ -2708,15 +2756,15 @@ namespace Emberline.UI
             if (duel)
             {
                 buttons.Add(("NEXT OPPONENT", () => AfterInterstitial(() => _gm.NextDuel(), true)));
-                buttons.Add(("REMATCH", () => _gm.Retry()));
+                buttons.Add(("REMATCH", () => AfterInterstitial(() => _gm.Retry(), true)));
                 buttons.Add(("MENU", () => AfterInterstitial(() => _gm.OpenMenu(), true)));
             }
             else
             {
-                // Never an interstitial in the first two missions.
-                var eligible = _gm.CurrentLevel != null && _gm.CurrentLevel.id > 2;
+                var eligible = _gm.CurrentLevel != null && _gm.CurrentLevel.id
+                    >= MonetizationManager.Instance.Settings.firstStoryMissionWithAd;
                 buttons.Add((nextLabel, () => AfterInterstitial(() => _gm.NextStoryLevel(), eligible)));
-                buttons.Add(("REPLAY", () => _gm.Retry()));
+                buttons.Add(("REPLAY", () => AfterInterstitial(() => _gm.Retry(), eligible)));
                 buttons.Add(("MENU", () => AfterInterstitial(() => _gm.OpenMenu(), eligible)));
             }
             ResultButtons(buttons.ToArray());
@@ -2735,7 +2783,7 @@ namespace Emberline.UI
                 var endlessBtns = new System.Collections.Generic.List<(string label, System.Action action)>();
                 if (_gm.CanRevive)
                 {
-                    endlessBtns.Add(("+ SECOND WIND (AD)", () => PromptReviveAd()));
+                    endlessBtns.Add(($"+ {_gm.NextWind} (AD)", () => PromptReviveAd()));
                 }
                 endlessBtns.Add(("RISE AGAIN", () => _gm.Retry()));
                 endlessBtns.Add(("THE FORGE", () => SetScreen(Screen.Forge)));
@@ -2751,7 +2799,7 @@ namespace Emberline.UI
             var defeatButtons = new System.Collections.Generic.List<(string label, System.Action action)>();
             if (_gm.CanRevive)
             {
-                defeatButtons.Add(("+ SECOND WIND (AD)", () => PromptReviveAd()));
+                defeatButtons.Add(($"+ {_gm.NextWind} (AD)", () => PromptReviveAd()));
             }
             defeatButtons.Add(("RISE AGAIN", () => _gm.Retry()));
             defeatButtons.Add(("MENU", () => _gm.OpenMenu()));
@@ -2798,13 +2846,13 @@ namespace Emberline.UI
                 + (Endless.RunStats.ShardsEarned > 0 ? $"   ·   +{Endless.RunStats.ShardsEarned} shards" : ""),
                 15, UiKit.EmberBright, new Vector2(0.5f, 1), new Vector2(0, -358), new Vector2(800, 20));
 
-            if (!_doubleRewardClaimed && (Endless.RunStats.RyoEarned > 0 || Endless.RunStats.ShardsEarned > 0))
+            if ((Endless.RunStats.RyoToDouble > 0 || Endless.RunStats.ShardsToDouble > 0)
+                && MonetizationManager.Instance.IsOffered(AdPlacement.DoubleMarch))
             {
-                UiKit.MakeButton(_screenRoot,
-                    $"+ DOUBLE MARCH SPOILS (+{Endless.RunStats.RyoEarned:N0} RYO) (AD)",
+                AdReadyGate.Attach(UiKit.MakeButton(_screenRoot,
+                    $"+ DOUBLE MARCH SPOILS (+{Endless.RunStats.RyoToDouble:N0} RYO) (AD)",
                     new Vector2(0.5f, 1), new Vector2(0, -396), new Vector2(380, 40),
-                    () => PromptDoubleRewardEndless(), 12, primary: true)
-                    .gameObject.AddComponent<AdReadyGate>();
+                    () => PromptDoubleRewardEndless(), 12, primary: true), AdPlacement.DoubleMarch);
             }
         }
 
@@ -2812,87 +2860,150 @@ namespace Emberline.UI
         private static void AfterInterstitial(System.Action next, bool eligible) =>
             MonetizationManager.Instance.ShowPacedInterstitial(next, eligible);
 
-        private void PromptReviveAd()
-        {
-            if (MonetizationManager.Instance != null)
-            {
-                MonetizationManager.Instance.ShowRewardedAd(
-                    onRewardSuccess: () =>
-                    {
-                        _gm.RevivePlayer(0.5f);
-                    },
-                    onFailedOrSkipped: () =>
-                    {
-                        _gm.Announce("AD NOT READY — RETRY IN A MOMENT");
-                    },
-                    placement: "revive");
-            }
-            else
-            {
-                _gm.Announce("ADS INITIALIZING — RETRY SHORTLY");
-            }
-        }
+        private const string AdFailed = "NO REWARD — THE AD DID NOT FINISH OR IS NOT READY";
 
-        private void PromptDoubleRewardVictory()
-        {
-            if (_doubleRewardClaimed) return;
-            if (MonetizationManager.Instance != null)
+        private void PromptReviveAd() =>
+            MonetizationManager.Instance.ShowRewardedAd(AdPlacement.Revive,
+                () => _gm.RevivePlayer(0.5f), () => Toast(AdFailed));
+
+        private void PromptDoubleRewardVictory() =>
+            MonetizationManager.Instance.ShowRewardedAd(AdPlacement.DoubleVictory, () =>
             {
-                MonetizationManager.Instance.ShowRewardedAd(
-                    onRewardSuccess: () =>
-                    {
-                        _doubleRewardClaimed = true;
-                        _gm.DoubleVictoryRewards();
-                        SetScreen(Screen.Result);
-                    },
-                    onFailedOrSkipped: () =>
-                    {
-                        _gm.Announce("AD NOT COMPLETED");
-                    },
-                    placement: "double_victory");
-            }
-            else
-            {
-                _doubleRewardClaimed = true;
                 _gm.DoubleVictoryRewards();
                 SetScreen(Screen.Result);
+                Toast($"REWARDS DOUBLED  ·  +{_gm.ShardsEarned} SHARDS  ·  +150 RYO");
+            }, () => Toast(AdFailed));
+
+        private void PromptDoubleRewardEndless() =>
+            MonetizationManager.Instance.ShowRewardedAd(AdPlacement.DoubleMarch, () =>
+            {
+                var ryo = Endless.RunStats.RyoToDouble;
+                Endless.RunStats.DoubleSpoils();
+                Sfx3D.Surge();
+                SetScreen(Screen.Result);
+                Toast($"SPOILS DOUBLED  ·  +{ryo:N0} RYO");
+            }, () => Toast(AdFailed));
+
+        // ------------------------------------------------------- ad offers
+
+        private static readonly AdPlacement[] WalletOffers =
+            { AdPlacement.DailyBonus, AdPlacement.TreasureChest, AdPlacement.FreeCoins };
+
+        private static bool AnyWalletOffer() =>
+            System.Array.Exists(WalletOffers, MonetizationManager.Instance.IsOffered);
+
+        private void PreloadAds(Screen s)
+        {
+            var ads = MonetizationManager.Instance;
+            if (s is Screen.MenuRoot or Screen.Wallet) ads.Preload(WalletOffers);
+            else if (s == Screen.Forge) ads.Preload(AdPlacement.ForgeSupplies);
+            else if (s is Screen.Briefing or Screen.Hud)
+                ads.Preload(AdPlacement.Revive, AdPlacement.MissionTransition,
+                    _gm != null && _gm.ModeNow == LaunchMode.Endless
+                        ? AdPlacement.DoubleMarch : AdPlacement.DoubleVictory);
+        }
+
+        private void BuildWallet()
+        {
+            BuildEmberLayer();
+            ScreenHeader("THE PURSE", "WALLET");
+            UiKit.Label(_screenRoot, $"{Core.Wallet.Ryo:N0} RYO", 30, UiKit.EmberBright, new Vector2(1f, 1f),
+                new Vector2(-300, -86), new Vector2(400, 40), align: TextAnchor.MiddleRight);
+
+            var offers = System.Array.FindAll(WalletOffers, MonetizationManager.Instance.IsOffered);
+            for (var i = 0; i < offers.Length; i++)
+            {
+                var p = offers[i];
+                var x = (i - (offers.Length - 1) * 0.5f) * 380f;
+                var card = UiKit.Rect(_screenRoot, "Offer_" + p, new Vector2(0.5f, 0.5f), new Vector2(x, -20),
+                    new Vector2(350, 260));
+                UiKit.Surface(card, 0.7f);
+                UiKit.Label(card, p switch
+                    {
+                        AdPlacement.DailyBonus => "DAILY BONUS",
+                        AdPlacement.TreasureChest => "TREASURE CHEST",
+                        _ => "FREE COINS",
+                    }, 21, UiKit.Pale, new Vector2(0.5f, 1f), new Vector2(0, -40), new Vector2(320, 32), display: true);
+                UiKit.Label(card, RewardText(p), 28, UiKit.EmberBright, new Vector2(0.5f, 1f),
+                    new Vector2(0, -96), new Vector2(320, 36));
+                OfferStatus(p, new Vector2(0.5f, 1f), new Vector2(0, -150), card);
+                OfferButton(p, p == AdPlacement.TreasureChest ? "OPEN (AD)" : "CLAIM (AD)",
+                    new Vector2(0.5f, 0f), new Vector2(0, 48), new Vector2(260, 56), card);
+            }
+            UiKit.Label(_screenRoot, "VISIT THE STORE: SPEND YOUR COINS ON WEAPON UPGRADES AND DYES", 18, UiKit.Pale,
+                new Vector2(0.5f, 0f), new Vector2(0, 150), new Vector2(900, 26));
+            UiKit.MakeButton(_screenRoot, "OPEN THE STORE", new Vector2(0.5f, 0f), new Vector2(0, 80),
+                new Vector2(300, 56), () => SetScreen(Screen.Forge), 18, primary: true);
+            BackButton();
+        }
+
+        private static string RewardText(AdPlacement p)
+        {
+            var c = MonetizationManager.Instance.Settings.Get(p);
+            return c.ryoMax > c.ryoMin ? $"+{c.ryoMin}–{c.ryoMax} RYO" : $"+{c.ryoMin} RYO";
+        }
+
+        private void OfferButton(AdPlacement p, string label, Vector2 anchor, Vector2 pos, Vector2 size,
+            RectTransform parent = null)
+        {
+            var screen = _screen;
+            AdReadyGate.Attach(UiKit.MakeButton(parent != null ? parent : _screenRoot, label, anchor, pos, size,
+                () => MonetizationManager.Instance.ShowRyoOffer(p, amount =>
+                {
+                    Sfx3D.Confirm();
+                    if (this == null) return;
+                    SetScreen(screen);
+                    Toast($"+{amount} RYO ADDED");
+                }, () => { if (this != null) Toast(AdFailed); }), 15, primary: true), p);
+        }
+
+        private void OfferStatus(AdPlacement p, Vector2 anchor, Vector2 pos, RectTransform parent = null)
+        {
+            var label = UiKit.Label(parent != null ? parent : _screenRoot, "", 15, UiKit.Dim, anchor, pos,
+                new Vector2(340, 22));
+            _offerLabels.Add((label, p));
+            _offerPoll = 0f;
+        }
+
+        /// <summary>Banner visibility every frame; offer countdowns twice a second.</summary>
+        private void UpdateAdUi()
+        {
+            Vector2? corner = null;
+            if (_bannerSlot != null && _screen == Screen.MenuRoot && !_settingsOpen)
+            {
+                var c = new Vector3[4];
+                _bannerSlot.GetWorldCorners(c);   // overlay canvas: world = screen pixels
+                corner = new Vector2(UnityEngine.Screen.width - c[0].x, c[2].y);
+            }
+            MonetizationManager.Instance.SetMenuBanner(corner);
+
+            if (_offerLabels.Count == 0 || (_offerPoll -= Time.unscaledDeltaTime) > 0f) return;
+            _offerPoll = 0.5f;
+            var ads = MonetizationManager.Instance;
+            foreach (var (label, p) in _offerLabels)
+            {
+                if (label == null) continue;
+                var st = ads.Status(p);
+                var t = System.TimeSpan.FromSeconds(st.SecondsLeft);
+                label.text = st.CapReached ? "DONE FOR TODAY — BACK TOMORROW"
+                    : st.SecondsLeft > 0 ? $"NEXT IN {(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}"
+                    : ads.IsReady(p) ? "WATCH AN AD TO CLAIM" : "NO AD AVAILABLE RIGHT NOW";
             }
         }
 
-        private void PromptDoubleRewardEndless()
+        /// <summary>A short message on any screen; the mission banner only draws during play.</summary>
+        private void Toast(string text)
         {
-            if (_doubleRewardClaimed) return;
-            var ryo = Endless.RunStats.RyoEarned;
-            var shards = Endless.RunStats.ShardsEarned;
-            if (ryo <= 0 && shards <= 0) return;
+            var label = UiKit.Label(_root, text, 18, UiKit.EmberBright, new Vector2(0.5f, 1f),
+                new Vector2(0, -24), new Vector2(900, 28));
+            label.raycastTarget = false;
+            StartCoroutine(Fade(label));
+        }
 
-            if (MonetizationManager.Instance != null)
-            {
-                MonetizationManager.Instance.ShowRewardedAd(
-                    onRewardSuccess: () =>
-                    {
-                        _doubleRewardClaimed = true;
-                        Endless.RunStats.EarnRyo(ryo);
-                        if (shards > 0) Endless.RunStats.EarnShard(shards);
-                        _gm.Announce($"SPOILS DOUBLED! +{ryo} RYO" + (shards > 0 ? $" · +{shards} SHARDS" : ""));
-                        Sfx3D.Surge();
-                        SetScreen(Screen.Result);
-                    },
-                    onFailedOrSkipped: () =>
-                    {
-                        _gm.Announce("AD NOT COMPLETED");
-                    },
-                    placement: "double_march");
-            }
-            else
-            {
-                _doubleRewardClaimed = true;
-                Endless.RunStats.EarnRyo(ryo);
-                if (shards > 0) Endless.RunStats.EarnShard(shards);
-                _gm.Announce($"SPOILS DOUBLED! +{ryo} RYO" + (shards > 0 ? $" · +{shards} SHARDS" : ""));
-                Sfx3D.Surge();
-                SetScreen(Screen.Result);
-            }
+        private static IEnumerator Fade(TMP_Text label)
+        {
+            yield return new WaitForSecondsRealtime(2.5f);
+            if (label != null) Destroy(label.gameObject);
         }
 
         private void DailyLine()
@@ -2921,7 +3032,8 @@ namespace Emberline.UI
                 var (label, action) = buttons[i];
                 var b = UiKit.MakeButton(_screenRoot, label, new Vector2(0.5f, 0), new Vector2(x, 60),
                     new Vector2(w, 50), () => { Sfx3D.Confirm(); action(); }, 13, primary: i == 0);
-                if (label.EndsWith("(AD)")) b.gameObject.AddComponent<AdReadyGate>();
+                if (label.EndsWith("(AD)"))
+                    AdReadyGate.Attach(b, label.Contains("WIND") ? AdPlacement.Revive : AdPlacement.DoubleVictory);
             }
         }
 

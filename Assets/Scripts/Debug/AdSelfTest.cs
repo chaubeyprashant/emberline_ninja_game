@@ -39,16 +39,15 @@ namespace Emberline.DebugTools
             var m = MonetizationManager.Instance;
             Debug.Log($"{Tag} start removedAds={m.HasRemovedAds}");
             var t0 = Time.realtimeSinceStartup;
-            while (!m.RewardedReady && Time.realtimeSinceStartup - t0 < 90f) yield return new WaitForSecondsRealtime(1f);
-            Debug.Log($"{Tag} rewarded ready={m.RewardedReady} after {Time.realtimeSinceStartup - t0:F0}s");
-            if (!m.RewardedReady) { Debug.Log($"{Tag} done result=never-loaded"); yield break; }
+            while (!m.IsReady(AdPlacement.Revive) && Time.realtimeSinceStartup - t0 < 90f) yield return new WaitForSecondsRealtime(1f);
+            Debug.Log($"{Tag} rewarded ready={m.IsReady(AdPlacement.Revive)} after {Time.realtimeSinceStartup - t0:F0}s");
+            if (!m.IsReady(AdPlacement.Revive)) { Debug.Log($"{Tag} done result=never-loaded"); yield break; }
 
             var before = (Time.timeScale, AudioListener.pause);
             var finished = false;
-            m.ShowRewardedAd(
+            m.ShowRewardedAd(AdPlacement.Revive,
                 () => { Debug.Log($"{Tag} reward granted"); finished = true; },
-                () => { Debug.Log($"{Tag} reward NOT granted (closed early or failed)"); finished = true; },
-                "selftest");
+                () => { Debug.Log($"{Tag} reward NOT granted (closed early or failed)"); finished = true; });
             yield return null;
             Debug.Log($"{Tag} during ad timeScale={Time.timeScale} audioPaused={AudioListener.pause}");
             while (!finished) yield return null;

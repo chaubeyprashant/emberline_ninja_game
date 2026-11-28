@@ -69,6 +69,7 @@ namespace Emberline.EditorTools
                 ("MenuRoot", "Logs/ui_settings.png", GameManager.Phase.Menu, true),
                 ("March", "Logs/ui_march.png", GameManager.Phase.Menu, false),
                 ("Arms", "Logs/ui_arms.png", GameManager.Phase.Menu, false),
+                ("Wallet", "Logs/ui_wallet.png", GameManager.Phase.Menu, false),
             })
             {
                 Set("State", state);

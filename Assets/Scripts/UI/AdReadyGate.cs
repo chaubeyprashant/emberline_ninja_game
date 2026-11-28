@@ -5,9 +5,9 @@ using UnityEngine.UI;
 namespace Emberline.UI
 {
     /// <summary>
-    /// Greys out an "(AD)" button while no rewarded ad is loaded, so the player
-    /// never taps an offer that answers "not ready". Polls on unscaled time: the
-    /// defeat card stops the clock.
+    /// Greys out an "(AD)" button while its offer cannot be taken (no ad loaded,
+    /// cooling down or used up), so the player never taps an offer that answers
+    /// "not ready". Polls on unscaled time: the defeat card stops the clock.
     /// </summary>
     [RequireComponent(typeof(Button))]
     public class AdReadyGate : MonoBehaviour
@@ -15,12 +15,20 @@ namespace Emberline.UI
         private Button _button;
         private CanvasGroup _group;
         private float _poll;
+        private AdPlacement _placement;
+
+        public static void Attach(Button button, AdPlacement placement)
+        {
+            var gate = button.gameObject.AddComponent<AdReadyGate>();
+            gate._placement = placement;
+            gate.Refresh();
+        }
 
         private void Awake()
         {
             _button = GetComponent<Button>();
-            _group = GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
-            Refresh();
+            // TryGetComponent: "??" does not see Unity's missing-component null.
+            if (!TryGetComponent(out _group)) _group = gameObject.AddComponent<CanvasGroup>();
         }
 
         private void Update()
@@ -32,7 +40,8 @@ namespace Emberline.UI
 
         private void Refresh()
         {
-            var ready = MonetizationManager.Instance.RewardedReady;
+            if (_button == null) return;   // edit-mode snapshots never run Awake
+            var ready = MonetizationManager.Instance.IsReady(_placement);
             _button.interactable = ready;
             _group.alpha = ready ? 1f : 0.4f;
         }

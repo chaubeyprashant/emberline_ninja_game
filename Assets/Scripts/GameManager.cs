@@ -42,8 +42,16 @@ namespace Emberline
         public float BannerTimer { get; private set; }
         public int StarsEarned { get; private set; }
         public int ShardsEarned { get; private set; }
-        public bool HasRevivedThisSession { get; private set; }
-        public bool CanRevive => !HasRevivedThisSession && State == Phase.Lost;
+        public int RevivesUsed { get; private set; }
+        public bool CanRevive => State == Phase.Lost
+                                 && RevivesUsed < Core.MonetizationManager.Instance.Settings.revivesPerFight;
+
+        /// <summary>The name of the revive on offer: second wind, third wind, ...</summary>
+        public string NextWind => RevivesUsed switch
+        {
+            0 => "SECOND WIND", 1 => "THIRD WIND", 2 => "FOURTH WIND", 3 => "FIFTH WIND",
+            _ => $"WIND {RevivesUsed + 2}",
+        };
 
         /// <summary>Enemies killed this mission. Reset when a mission configures.</summary>
         public int Kills { get; private set; }
@@ -220,6 +228,9 @@ namespace Emberline
             // device's own thermal status. Pinning 60 here meant a full 3D arena
             // was redrawn sixty times a second behind every menu and pause screen.
             QualitySettings.vSyncCount = 0;
+            // Development builds: errors stay in logcat; Unity's on-screen console
+            // grew over half the menu.
+            Debug.developerConsoleEnabled = false;
             // A button destroyed by the last scene never sent PointerUp: clear
             // every held edge so crouch or guard cannot arrive latched.
             EmberInput.ResetHeld();
@@ -300,7 +311,8 @@ namespace Emberline
         private void ConfigureFromSession()
         {
             Kills = 0;
-            HasRevivedThisSession = false;
+            RevivesUsed = 0;
+            _victoryDoubled = false;
             EnemyBrain.ResetAiTelemetry();
             switch (Session.Mode)
             {
@@ -939,7 +951,8 @@ namespace Emberline
         public void RevivePlayer(float hpFraction = 0.5f)
         {
             if (!CanRevive) return;
-            HasRevivedThisSession = true;
+            var wind = NextWind;
+            RevivesUsed++;
             Player.CombatController.TimeFrozen = false;
             Time.timeScale = 1f;
             State = Phase.Playing;
@@ -963,7 +976,7 @@ namespace Emberline
             if (_playerT != null)
             {
                 var here = _playerT.position;
-                FloatingText.Spawn(here + Vector3.up * 2.3f, "SECOND WIND!", new Color(1f, 0.84f, 0.2f), 1.6f);
+                FloatingText.Spawn(here + Vector3.up * 2.3f, wind + "!", new Color(1f, 0.84f, 0.2f), 1.6f);
                 for (var i = 0; i < EnemyBrain.Active.Count; i++)
                 {
                     var e = EnemyBrain.Active[i];
@@ -977,18 +990,20 @@ namespace Emberline
             }
 
             Sfx3D.Surge();
-            Announce("SECOND WIND — RISE!");
+            Announce(wind + " — RISE!");
             UpdateMusicState();
         }
 
+        private bool _victoryDoubled;
+        public bool CanDoubleVictory => State == Phase.Won && !_victoryDoubled && ShardsEarned > 0;
+
         public void DoubleVictoryRewards()
         {
-            if (ShardsEarned > 0)
-            {
-                SkillTree.Shards += ShardsEarned;
-                FloatingText.Spawn(_playerT != null ? _playerT.position : Vector3.zero,
-                    $"+{ShardsEarned} SHARDS DOUBLED!", new Color(1f, 0.84f, 0.2f), 1.6f);
-            }
+            if (!CanDoubleVictory) return;
+            _victoryDoubled = true;
+            SkillTree.Shards += ShardsEarned;
+            FloatingText.Spawn(_playerT != null ? _playerT.position : Vector3.zero,
+                $"+{ShardsEarned} SHARDS DOUBLED!", new Color(1f, 0.84f, 0.2f), 1.6f);
             Wallet.Earn(150);
             Sfx3D.Surge();
             Announce($"REWARDS DOUBLED! +{ShardsEarned} SHARDS · +150 RYO");

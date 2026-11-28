@@ -23,6 +23,24 @@ namespace Emberline.Endless
         public static int RyoEarned { get; private set; }
         public static int ShardsEarned { get; private set; }
 
+        private static int _ryoDoubled, _shardsDoubled;   // already counted by a doubling
+        private static bool _runCounted;                    // a revived run commits again
+        private static int _killsCommitted;
+
+        /// <summary>Spoils the "double" offer has not paid on yet (a revived run earns more).</summary>
+        public static int RyoToDouble => RyoEarned - _ryoDoubled;
+        public static int ShardsToDouble => ShardsEarned - _shardsDoubled;
+
+        /// <summary>Pay the outstanding spoils a second time; never the same spoils twice.</summary>
+        public static void DoubleSpoils()
+        {
+            var shards = ShardsToDouble;
+            EarnRyo(RyoToDouble);
+            EarnShard(shards);
+            _ryoDoubled = RyoEarned;
+            _shardsDoubled = ShardsEarned;
+        }
+
         /// <summary>True when the run just beat a record — drives the results card.</summary>
         public static bool NewScoreRecord { get; private set; }
         public static bool NewDepthRecord { get; private set; }
@@ -32,6 +50,9 @@ namespace Emberline.Endless
         {
             Score = Depth = Kills = BestCombo = CurrentCombo = CombosOver10 = 0;
             Distance = RyoEarned = ShardsEarned = 0;
+            _ryoDoubled = _shardsDoubled = 0;
+            _runCounted = false;
+            _killsCommitted = 0;
             Time = 0f;
             NewScoreRecord = NewDepthRecord = NewTimeRecord = false;
         }
@@ -98,11 +119,13 @@ namespace Emberline.Endless
         public static int TotalRuns => PlayerPrefs.GetInt("run_count", 0);
         public static int TotalKills => PlayerPrefs.GetInt("run_total_kills", 0);
 
-        /// <summary>Commit the run to the record book. Safe to call once per run.</summary>
+        /// <summary>Commit the run to the record book; again after each revive is safe.</summary>
         public static void Commit()
         {
-            PlayerPrefs.SetInt("run_count", TotalRuns + 1);
-            PlayerPrefs.SetInt("run_total_kills", TotalKills + Kills);
+            if (!_runCounted) PlayerPrefs.SetInt("run_count", TotalRuns + 1);
+            PlayerPrefs.SetInt("run_total_kills", TotalKills + Kills - _killsCommitted);
+            _runCounted = true;
+            _killsCommitted = Kills;
 
             if (Score > BestScore) { PlayerPrefs.SetInt("run_best_score", Score); NewScoreRecord = true; }
             if (Depth > BestDepth) { PlayerPrefs.SetInt("run_best_depth", Depth); NewDepthRecord = true; }

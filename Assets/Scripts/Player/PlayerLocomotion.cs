@@ -402,12 +402,20 @@ namespace Emberline.Player
             _cc.center = new Vector3(0f, on ? 0.65f : _standCenterY, 0f);
         }
 
+        private static readonly Collider[] Overhead = new Collider[8];
+
         private bool HeadroomToStand()
         {
             var r = _cc.radius * 0.9f;
             var feet = transform.position;
-            return !Physics.CheckCapsule(feet + Vector3.up * 1.25f, feet + Vector3.up * (_standHeight - r),
-                r, TraversalProbe.Mask, QueryTriggerInteraction.Ignore);
+            var n = Physics.OverlapCapsuleNonAlloc(feet + Vector3.up * 1.25f,
+                feet + Vector3.up * (_standHeight - r), r, Overhead, TraversalProbe.Mask,
+                QueryTriggerInteraction.Ignore);
+            // Renzo's own controller reaches into this space: counting it meant
+            // one crouch left him low, and slow, for the rest of the mission.
+            for (var i = 0; i < n; i++)
+                if (!Overhead[i].transform.IsChildOf(transform)) return false;
+            return true;
         }
 
         // ---------------------------------------------------------------- swim

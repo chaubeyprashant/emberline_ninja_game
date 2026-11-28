@@ -36,38 +36,6 @@ namespace Emberline.Core
             var _ = Instance;
         }
 
-        [Header("AdMob units")]
-        [SerializeField] private string androidRewardedAdUnit = "ca-app-pub-2773109772362951/8814201034";
-        [SerializeField] private string iosRewardedAdUnit = "ca-app-pub-3940256099942544/1712485313";
-        [SerializeField] private string androidInterstitialAdUnit = "ca-app-pub-3940256099942544/1033173712";
-        [SerializeField] private string iosInterstitialAdUnit = "ca-app-pub-3940256099942544/4411468910";
-
-        private RewardedAd _rewardedAd;
-        private InterstitialAd _interstitialAd;
-        private bool _rewardedLoading;
-        private bool _interstitialLoading;
-        private volatile bool _rewardEarned;
-        private bool _rewardSettled;
-
-        // Load retries: 2, 4, 8 ... 60 s, reset on a successful load. One failed
-        // request used to leave the button dead until the next ad was shown.
-        private int _rewardedAttempt, _interstitialAttempt;
-
-        // A full-screen ad owns the game: time stops and the score goes quiet,
-        // and both come back exactly as they were when it closes.
-        private float _savedTimeScale = 1f;
-        private bool _savedAudioPause, _inFullScreen;
-        private float _lastFullScreenAt = -9999f;
-        private int _missionsSinceInterstitial;
-        private string _rewardedPlacement = "rewarded";
-
-        /// <summary>Interstitial pacing: every Nth finished mission, never within this many seconds of any ad.</summary>
-        public const int MissionsPerInterstitial = 3;
-        public const float InterstitialCooldown = 180f;
-
-        private Action _onRewardedAdComplete;
-        private Action _onRewardedAdFailure;
-        private Action _onInterstitialAdComplete;
         private readonly Queue<Action> _mainThread = new Queue<Action>();
 
         [Header("IAP Settings")]
@@ -84,22 +52,7 @@ namespace Emberline.Core
             {
                 PlayerPrefs.SetInt("RemoveAds", value ? 1 : 0);
                 PlayerPrefs.Save();
-                if (!value) return;
-                _interstitialAd?.Destroy();
-                _interstitialAd = null;
-            }
-        }
-
-        /// <summary>A rewarded ad can be shown right now. The HUD greys "(AD)" buttons while it is false.</summary>
-        public bool RewardedReady
-        {
-            get
-            {
-#if UNITY_EDITOR
-                return true;
-#else
-                return _rewardedAd != null && _rewardedAd.CanShowAd();
-#endif
+                if (value) DropBanner();   // the interstitial slot empties on the next tick
             }
         }
 
@@ -134,11 +87,22 @@ namespace Emberline.Core
 
         private void Update()
         {
-            lock (_mainThread)
+            // One at a time, outside the lock: a callback that throws or loads a
+            // scene must not strand the ones queued behind it.
+            while (true)
             {
-                while (_mainThread.Count > 0)
-                    _mainThread.Dequeue()?.Invoke();
+                Action next;
+                lock (_mainThread)
+                {
+                    if (_mainThread.Count == 0) break;
+                    next = _mainThread.Dequeue();
+                }
+                try { next?.Invoke(); }
+                catch (Exception e) { Debug.LogException(e); }
             }
+            // After the queue: an "opened" or "earned" callback is read first.
+            WatchSession();
+            MaintainSlots();
         }
 
         private void OnMainThread(Action action)
@@ -148,11 +112,112 @@ namespace Emberline.Core
 
         #region Ads Integration
 
-        private string RewardedAdUnit =>
-            Application.platform == RuntimePlatform.IPhonePlayer ? iosRewardedAdUnit : androidRewardedAdUnit;
+        // Rewarded and interstitial ads expire after an hour.
+        private const float AdLifetime = 55 * 60f;
+        private const float LoadTimeout = 90f;
+        private const float RewardGrace = 1f;     // a reward callback may trail the close
+        private const float OpenTimeout = 8f;     // Show() that never opens must not freeze the game
 
-        private string InterstitialAdUnit =>
-            Application.platform == RuntimePlatform.IPhonePlayer ? iosInterstitialAdUnit : androidInterstitialAdUnit;
+        /// <summary>One preloaded ad per unit id; placements sharing a unit share it.</summary>
+        private class Slot
+        {
+            public string Unit;
+            public AdPlacement Placement;
+            public AdFormat Format;
+            public RewardedAd Rewarded;
+            public InterstitialAd Interstitial;
+            public bool Loading;
+            public float LoadStarted, LoadedAt, RetryAt;
+            public int Attempt, Generation;
+
+            public bool HasAd => Rewarded != null || Interstitial != null;
+
+            public void Drop()
+            {
+                Rewarded?.Destroy();
+                Interstitial?.Destroy();
+                Rewarded = null;
+                Interstitial = null;
+            }
+        }
+
+        private class PrefsStore : IAdStore
+        {
+            public long Get(string key) => long.TryParse(PlayerPrefs.GetString(key, "0"), out var v) ? v : 0;
+            public void Set(string key, long value) => PlayerPrefs.SetString(key, value.ToString());
+            public void Save() => PlayerPrefs.Save();
+        }
+
+        private readonly Dictionary<string, Slot> _slots = new();
+        private readonly InterstitialPacer _pacer = new();
+        private MonetizationSettings _settings;
+        private AdLedger _ledger;
+        private bool _adsReady, _wasOnline = true;
+        private float _maintainAt;
+
+        // The one full-screen ad on screen, if any.
+        private AdShowSession _session;
+        private float _shownAt, _settleAt;
+
+        private BannerView _banner;
+        private bool _bannerLoaded, _bannerVisible;
+        private float _bannerRetryAt;
+        private int _bannerAttempt;
+
+        // A full-screen ad owns the game: time stops and the score goes quiet,
+        // and both come back exactly as they were when it closes.
+        private float _savedTimeScale = 1f;
+        private bool _savedAudioPause, _inFullScreen;
+
+        public MonetizationSettings Settings => _settings != null ? _settings : _settings = MonetizationSettings.Load();
+        private AdLedger Ledger => _ledger ??= new AdLedger(new PrefsStore());
+
+        private static bool TestBuild => Application.isEditor || Debug.isDebugBuild;
+
+        private string UnitFor(AdPlacement p) =>
+            Settings.UnitId(p, TestBuild, Application.platform == RuntimePlatform.IPhonePlayer);
+
+        private static string LedgerKey(AdPlacement p) => "ad_" + p;
+
+        /// <summary>Switched on and has a unit this build may request.</summary>
+        public bool IsOffered(AdPlacement p)
+        {
+            if (HasRemovedAds && MonetizationSettings.Format(p) != AdFormat.Rewarded) return false;
+            return Settings.Get(p).enabled && UnitFor(p).Length > 0;
+        }
+
+        /// <summary>Cooldown and daily cap, for the offer's status line.</summary>
+        public AdLedger.Status Status(AdPlacement p)
+        {
+            var c = Settings.Get(p);
+            return Ledger.Check(LedgerKey(p), c.cooldownSeconds, c.dailyCap);
+        }
+
+        /// <summary>The offer can be taken right now. "(AD)" buttons grey out while it is false.</summary>
+        public bool IsReady(AdPlacement p)
+        {
+            if (!IsOffered(p) || !Status(p).Available) return false;
+            if (Application.isEditor) return true;
+            return _slots.TryGetValue(UnitFor(p), out var s) && CanShow(s);
+        }
+
+        private static bool CanShow(Slot s) =>
+            Time.realtimeSinceStartup - s.LoadedAt < AdLifetime
+            && (s.Rewarded != null && s.Rewarded.CanShowAd()
+                || s.Interstitial != null && s.Interstitial.CanShowAd());
+
+        /// <summary>Never over play, a briefing or a cutscene: menus and result cards only.</summary>
+        private static bool Interruptible()
+        {
+            if (Story.IntroVideo.Active != null) return false;
+            var gm = SceneRefs.Game;
+            // A death freezes the clock, so an intro it interrupted never ends:
+            // that flag must not take the revive offer away.
+            if (gm != null && gm.State == GameManager.Phase.Lost) return true;
+            if (GameManager.CinematicActive) return false;
+            return gm == null || gm.State is GameManager.Phase.Menu or GameManager.Phase.Won
+                or GameManager.Phase.Lost;
+        }
 
         /// <summary>True when European privacy rules require a way to change the ad choice.</summary>
         public bool PrivacyOptionsRequired
@@ -255,9 +320,6 @@ namespace Emberline.Core
 
         private void StartMobileAds()
         {
-            if (RewardedAdUnit.StartsWith("ca-app-pub-3940256099942544"))
-                Debug.LogError("[MonetizationManager] AdMob is still on Google's sample units. These ads pay nothing.");
-
             Debug.Log("[MonetizationManager] Initializing AdMob.");
             MobileAds.Initialize(status =>
             {
@@ -270,187 +332,238 @@ namespace Emberline.Core
                     }
 
                     Debug.Log("[MonetizationManager] AdMob initialization complete. Loading ads.");
-                    LoadRewardedAd();
-                    LoadInterstitialAd();
+                    _adsReady = true;
+                    Preload(AdPlacement.Revive, AdPlacement.MissionTransition);
                 });
             });
         }
-
-        public void LoadInterstitialAd()
-        {
-            // No live interstitial unit yet. Do not request Google's sample unit
-            // from the production app id.
-            if (HasRemovedAds || _interstitialLoading || InterstitialAdUnit.StartsWith("ca-app-pub-3940256099942544"))
-                return;
-            _interstitialLoading = true;
-            var previous = _interstitialAd;
-            _interstitialAd = null;
-            previous?.Destroy();
-
-            InterstitialAd.Load(InterstitialAdUnit, new AdRequest(), (ad, error) =>
-            {
-                OnMainThread(() =>
-                {
-                    _interstitialLoading = false;
-                    if (error != null || ad == null)
-                    {
-                        Debug.LogError($"[MonetizationManager] Interstitial failed to load: {error}");
-                        RetryLater(LoadInterstitialAd, ref _interstitialAttempt);
-                        return;
-                    }
-
-                    _interstitialAttempt = 0;
-                    _interstitialAd = ad;
-                    Track(ad, "interstitial");
-                    Debug.Log("[MonetizationManager] Interstitial loaded.");
-                });
-            });
-        }
-
-        public void LoadRewardedAd()
-        {
-            if (_rewardedLoading) return;
-            _rewardedLoading = true;
-            var previous = _rewardedAd;
-            _rewardedAd = null;
-            previous?.Destroy();
-
-            RewardedAd.Load(RewardedAdUnit, new AdRequest(), (ad, error) =>
-            {
-                OnMainThread(() =>
-                {
-                    _rewardedLoading = false;
-                    if (error != null || ad == null)
-                    {
-                        Debug.LogError($"[MonetizationManager] Rewarded ad failed to load: {error}");
-                        RetryLater(LoadRewardedAd, ref _rewardedAttempt);
-                        return;
-                    }
-
-                    _rewardedAttempt = 0;
-                    _rewardedAd = ad;
-                    ad.OnAdPaid += v => OnMainThread(() => LogPaid(_rewardedPlacement, v));
-                    ad.OnAdImpressionRecorded += () => OnMainThread(() =>
-                        Debug.Log($"[ADS] impression placement={_rewardedPlacement}"));
-                    Debug.Log("[MonetizationManager] Rewarded ad loaded.");
-                });
-            });
-        }
-
-        public void ShowInterstitialAd(Action onComplete = null)
-        {
-            if (HasRemovedAds || _interstitialAd == null || !_interstitialAd.CanShowAd())
-            {
-                onComplete?.Invoke();
-                if (!HasRemovedAds) LoadInterstitialAd();
-                return;
-            }
-
-            _onInterstitialAdComplete = onComplete;
-            var ad = _interstitialAd;
-            BeginFullScreen();
-            ad.OnAdFullScreenContentFailed += error =>
-            {
-                OnMainThread(() =>
-                {
-                    Debug.LogError($"[MonetizationManager] Interstitial failed to show: {error}");
-                    FinishInterstitial();
-                });
-            };
-            ad.OnAdFullScreenContentClosed += () =>
-            {
-                OnMainThread(FinishInterstitial);
-            };
-            ad.Show();
-        }
-
-        public void ShowRewardedAd(Action onRewardSuccess, Action onFailedOrSkipped = null,
-            string placement = "rewarded")
-        {
-            _rewardedPlacement = placement;
-#if UNITY_EDITOR
-            Debug.Log("[MonetizationManager] Editor rewarded ad simulated.");
-            onRewardSuccess?.Invoke();
-#else
-            Debug.Log($"[MonetizationManager] ShowRewardedAd. ready: {_rewardedAd != null && _rewardedAd.CanShowAd()}, unit: {RewardedAdUnit}");
-            if (_rewardedAd == null || !_rewardedAd.CanShowAd())
-            {
-                Debug.LogWarning("[MonetizationManager] Rewarded ad is not ready.");
-                onFailedOrSkipped?.Invoke();
-                LoadRewardedAd();
-                return;
-            }
-
-            _onRewardedAdComplete = onRewardSuccess;
-            _onRewardedAdFailure = onFailedOrSkipped;
-            _rewardEarned = false;
-            _rewardSettled = false;
-            var ad = _rewardedAd;
-            BeginFullScreen();
-            ad.OnAdFullScreenContentFailed += error =>
-            {
-                OnMainThread(() =>
-                {
-                    Debug.LogError($"[MonetizationManager] Rewarded ad failed to show: {error}");
-                    FinishRewarded();
-                });
-            };
-            ad.OnAdFullScreenContentClosed += () =>
-            {
-                OnMainThread(FinishRewarded);
-            };
-            ad.Show(_ => { _rewardEarned = true; });
-#endif
-        }
-
-        private void FinishRewarded()
-        {
-            if (_rewardSettled) return;
-            _rewardSettled = true;
-            EndFullScreen();
-            var success = _onRewardedAdComplete;
-            var failure = _onRewardedAdFailure;
-            _onRewardedAdComplete = null;
-            _onRewardedAdFailure = null;
-            if (_rewardEarned) success?.Invoke();
-            else failure?.Invoke();
-            _rewardEarned = false;
-            LoadRewardedAd();
-        }
-
-        private void FinishInterstitial()
-        {
-            EndFullScreen();
-            var done = _onInterstitialAdComplete;
-            _onInterstitialAdComplete = null;
-            done?.Invoke();
-            LoadInterstitialAd();
-        }
-
-        /// <summary>Call when a mission or duel is won; drives interstitial pacing.</summary>
-        public void OnMissionComplete() => _missionsSinceInterstitial++;
 
         /// <summary>
-        /// Shows an interstitial if pacing allows, then continues with
-        /// <paramref name="next"/> either way. Never with Remove Ads, never within
-        /// <see cref="InterstitialCooldown"/> s of any ad, at most every
-        /// <see cref="MissionsPerInterstitial"/>th finished mission, and only
-        /// where the caller says it is fair (<paramref name="eligible"/>: not the
-        /// first missions, not mid-fight).
+        /// Keep an ad ready for these placements. Screens call it ahead of need;
+        /// loading, retrying and expiry are handled from then on.
+        /// </summary>
+        public void Preload(params AdPlacement[] placements)
+        {
+            foreach (var p in placements)
+            {
+                var format = MonetizationSettings.Format(p);
+                if (format == AdFormat.Banner || !IsOffered(p) || Status(p).CapReached) continue;
+                var unit = UnitFor(p);
+                if (!_slots.ContainsKey(unit))
+                    _slots[unit] = new Slot { Unit = unit, Placement = p, Format = format };
+            }
+            _maintainAt = 0f;
+        }
+
+        private void MaintainSlots()
+        {
+            var now = Time.realtimeSinceStartup;
+            if (!_adsReady || now < _maintainAt) return;
+            _maintainAt = now + 1f;
+
+            var online = Application.internetReachability != NetworkReachability.NotReachable;
+            var reconnected = online && !_wasOnline;
+            _wasOnline = online;
+
+            foreach (var s in _slots.Values)
+            {
+                if (reconnected) s.RetryAt = 0f;
+                if (s.Format == AdFormat.Interstitial && HasRemovedAds) { s.Drop(); continue; }
+                if (s.HasAd && now - s.LoadedAt >= AdLifetime) s.Drop();
+                if (s.Loading && now - s.LoadStarted > LoadTimeout) s.Loading = false;
+                if (online && !s.HasAd && !s.Loading && now >= s.RetryAt) Load(s);
+            }
+        }
+
+        private void Load(Slot s)
+        {
+            s.Loading = true;
+            s.LoadStarted = Time.realtimeSinceStartup;
+            var generation = ++s.Generation;
+            Track("request", s.Placement);
+
+            if (s.Format == AdFormat.Rewarded)
+                RewardedAd.Load(s.Unit, new AdRequest(), (ad, error) => OnMainThread(() =>
+                {
+                    if (generation != s.Generation) { ad?.Destroy(); return; }
+                    s.Rewarded = error == null ? ad : null;
+                    if (s.Rewarded != null) ad.OnAdPaid += v => OnMainThread(() => LogPaid(s.Placement, v));
+                    Loaded(s, error);
+                }));
+            else
+                InterstitialAd.Load(s.Unit, new AdRequest(), (ad, error) => OnMainThread(() =>
+                {
+                    if (generation != s.Generation) { ad?.Destroy(); return; }
+                    s.Interstitial = error == null ? ad : null;
+                    if (s.Interstitial != null) ad.OnAdPaid += v => OnMainThread(() => LogPaid(s.Placement, v));
+                    Loaded(s, error);
+                }));
+        }
+
+        private static void Loaded(Slot s, LoadAdError error)
+        {
+            s.Loading = false;
+            if (s.HasAd)
+            {
+                s.Attempt = 0;
+                s.LoadedAt = Time.realtimeSinceStartup;
+                Debug.Log($"[MonetizationManager] {s.Format} loaded.");
+                return;
+            }
+            // No fill and network errors back off 2, 4, 8 ... 60 s.
+            s.Attempt = Mathf.Min(s.Attempt + 1, 6);
+            s.RetryAt = Time.realtimeSinceStartup + Mathf.Min(60f, Mathf.Pow(2f, s.Attempt));
+            Track("failed", s.Placement, "load_" + (error != null ? error.GetCode().ToString() : "null"));
+        }
+
+        /// <summary>
+        /// Show a rewarded ad. <paramref name="onReward"/> runs once, after the ad
+        /// closes, only if the SDK reported the reward earned; every other ending
+        /// runs <paramref name="onFailed"/>. Ignored while another ad is up.
+        /// </summary>
+        public void ShowRewardedAd(AdPlacement placement, Action onReward, Action onFailed = null)
+        {
+            if (_session != null) return;
+            var refused = !IsOffered(placement) ? "not_offered"
+                : !Status(placement).Available ? "capped"
+                : !Interruptible() ? "gameplay" : null;
+            Slot slot = null;
+            if (refused == null && !Application.isEditor
+                && (!_slots.TryGetValue(UnitFor(placement), out slot) || !CanShow(slot)))
+                refused = "not_ready";
+            if (refused != null)
+            {
+                Track("failed", placement, refused);
+                Preload(placement);
+                onFailed?.Invoke();
+                return;
+            }
+
+            RewardedAd ad = null;
+            var session = new AdShowSession(earned =>
+            {
+                FinishFullScreen();
+                ad?.Destroy();
+                if (earned)
+                {
+                    Ledger.Record(LedgerKey(placement));
+                    Track("completed", placement);
+                    Track("reward", placement);
+                    onReward?.Invoke();
+                }
+                else
+                {
+                    Track("failed", placement, "not_earned");
+                    onFailed?.Invoke();
+                }
+            });
+
+            if (Application.isEditor)
+            {
+                _session = session;
+                session.Earn();
+                session.Close();
+                return;
+            }
+
+            ad = slot.Rewarded;
+            slot.Rewarded = null;   // this show owns it now; the slot reloads
+            Begin(session);
+            Follow(session, placement, h => ad.OnAdFullScreenContentOpened += h,
+                h => ad.OnAdImpressionRecorded += h);
+            ad.OnAdFullScreenContentFailed += error => OnMainThread(() =>
+            {
+                Track("failed", placement, "show_" + error.GetCode());
+                session.Settle();
+            });
+            ad.OnAdFullScreenContentClosed += () => OnMainThread(() =>
+            {
+                session.Close();
+                _settleAt = Time.realtimeSinceStartup + RewardGrace;
+            });
+            ad.Show(_ => OnMainThread(session.Earn));
+        }
+
+        /// <summary>
+        /// A rewarded offer that pays Ryo (wallet and forge). The wallet is paid
+        /// here, so the reward does not depend on the screen that asked.
+        /// </summary>
+        public void ShowRyoOffer(AdPlacement placement, Action<int> onPaid, Action onFailed = null) =>
+            ShowRewardedAd(placement, () =>
+            {
+                var c = Settings.Get(placement);
+                var amount = UnityEngine.Random.Range(c.ryoMin, Mathf.Max(c.ryoMin, c.ryoMax) + 1);
+                Wallet.Earn(amount);
+                onPaid?.Invoke(amount);
+            }, onFailed);
+
+        /// <summary>Call when a mission or duel is won; drives interstitial pacing.</summary>
+        public void OnMissionComplete() => _pacer.MissionCompleted();
+
+        /// <summary>
+        /// Leave a result card through an interstitial if pacing allows, then
+        /// continue with <paramref name="next"/> either way. Only where the caller
+        /// says it is fair (<paramref name="eligible"/>: not the first missions).
         /// </summary>
         public void ShowPacedInterstitial(Action next, bool eligible)
         {
-            var due = eligible && !HasRemovedAds
-                      && _missionsSinceInterstitial >= MissionsPerInterstitial
-                      && Time.realtimeSinceStartup - _lastFullScreenAt >= InterstitialCooldown
-                      && _interstitialAd != null && _interstitialAd.CanShowAd();
-            if (!due) { next?.Invoke(); return; }
-            _missionsSinceInterstitial = 0;
-            ShowInterstitialAd(next);
+            if (_session != null) return;
+            const AdPlacement p = AdPlacement.MissionTransition;
+            var c = Settings.Get(p);
+            Slot slot = null;
+            var due = eligible && !Application.isEditor && IsOffered(p) && Interruptible()
+                      && _pacer.Due(Time.realtimeSinceStartup, Settings.missionsPerInterstitial,
+                          c.cooldownSeconds, Settings.interstitialsPerSession)
+                      && Status(p).Available
+                      && _slots.TryGetValue(UnitFor(p), out slot) && CanShow(slot);
+            if (!due)
+            {
+                Preload(p);
+                next?.Invoke();
+                return;
+            }
+
+            var ad = slot.Interstitial;
+            slot.Interstitial = null;
+            var session = new AdShowSession(_ =>
+            {
+                FinishFullScreen();
+                ad.Destroy();
+                next?.Invoke();
+            });
+            Begin(session);
+            Follow(session, p, h => ad.OnAdFullScreenContentOpened += h,
+                h => ad.OnAdImpressionRecorded += h);
+            ad.OnAdFullScreenContentFailed += error => OnMainThread(() =>
+            {
+                Track("failed", p, "show_" + error.GetCode());
+                session.Settle();
+            });
+            ad.OnAdFullScreenContentClosed += () => OnMainThread(() =>
+            {
+                if (!session.Settled) Track("completed", p);
+                session.Settle();
+            });
+            _pacer.Shown();
+            Ledger.Record(LedgerKey(p));
+            ad.Show();
         }
 
-        private void BeginFullScreen()
+        private void Follow(AdShowSession session, AdPlacement p, Action<Action> opened, Action<Action> impression)
         {
+            opened(() => OnMainThread(() => session.Opened = true));
+            impression(() => OnMainThread(() =>
+            {
+                session.Opened = true;
+                Track("impression", p);
+            }));
+        }
+
+        private void Begin(AdShowSession session)
+        {
+            _session = session;
+            _shownAt = Time.realtimeSinceStartup;
+            SetMenuBanner(null);
             if (_inFullScreen) return;
             _inFullScreen = true;
             _savedTimeScale = Time.timeScale;
@@ -459,38 +572,124 @@ namespace Emberline.Core
             AudioListener.pause = true;
         }
 
-        private void EndFullScreen()
+        private void FinishFullScreen()
         {
+            _session = null;
+            _maintainAt = 0f;
+            _pacer.FullScreenEnded(Time.realtimeSinceStartup);
             if (!_inFullScreen) return;
             _inFullScreen = false;
             Time.timeScale = _savedTimeScale;
             AudioListener.pause = _savedAudioPause;
-            _lastFullScreenAt = Time.realtimeSinceStartup;
         }
 
-        private void RetryLater(Action load, ref int attempt)
+        private void WatchSession()
         {
-            attempt = Mathf.Min(attempt + 1, 6);
-            var delay = Mathf.Min(60f, Mathf.Pow(2f, attempt));
-            StartCoroutine(After(delay, load));
+            if (_session == null) return;
+            var now = Time.realtimeSinceStartup;
+            if (_session.Closed && now >= _settleAt) _session.Settle();
+            else if (!_session.Opened && !_session.Closed && now - _shownAt > OpenTimeout) _session.Settle();
         }
 
-        private static System.Collections.IEnumerator After(float seconds, Action then)
+        /// <summary>Safe during teardown: never creates the manager.</summary>
+        public static void HideMenuBanner()
         {
-            // Realtime: the defeat card stops the clock, and a retry must still fire.
-            yield return new WaitForSecondsRealtime(seconds);
-            then?.Invoke();
+            if (_instance != null) _instance.SetMenuBanner(null);
         }
 
-        private void Track(InterstitialAd ad, string placement)
+        /// <summary>
+        /// The menu reports each frame the empty screen area (pixels, measured from
+        /// the bottom-right corner) it can spare, or null to hide the banner. The
+        /// banner is shown only when it fits entirely inside that area.
+        /// </summary>
+        public void SetMenuBanner(Vector2? freeCorner)
         {
-            ad.OnAdPaid += v => OnMainThread(() => LogPaid(placement, v));
-            ad.OnAdImpressionRecorded += () => OnMainThread(() => Debug.Log($"[ADS] impression placement={placement}"));
+            const AdPlacement p = AdPlacement.MenuBanner;
+            var show = false;
+            if (freeCorner.HasValue && _adsReady && _session == null && IsOffered(p) && Interruptible())
+            {
+                var scale = MobileAds.Utils.GetDeviceScale();
+                show = 320f * scale <= freeCorner.Value.x && 50f * scale <= freeCorner.Value.y;
+            }
+
+            if (!show)
+            {
+                // Hidden under an overlay; gone altogether once play starts.
+                if (_banner != null && !Interruptible()) DropBanner();
+                else if (_bannerVisible) { _banner.Hide(); _bannerVisible = false; }
+                return;
+            }
+
+            if (_banner != null)
+            {
+                if (!_bannerVisible) { _banner.Show(); _bannerVisible = true; }
+                return;
+            }
+            if (Time.realtimeSinceStartup < _bannerRetryAt
+                || Application.internetReachability == NetworkReachability.NotReachable) return;
+
+            var banner = new BannerView(UnitFor(p), AdSize.Banner, AdPosition.BottomRight);
+            _banner = banner;
+            _bannerVisible = true;
+            _bannerLoaded = false;
+            banner.OnBannerAdLoaded += () => OnMainThread(() =>
+            {
+                if (banner != _banner) return;
+                _bannerLoaded = true;
+                _bannerAttempt = 0;
+                // A load makes the view visible again; honour a hide that came first.
+                if (!_bannerVisible) banner.Hide();
+            });
+            banner.OnBannerAdLoadFailed += error => OnMainThread(() =>
+            {
+                if (banner != _banner) return;
+                Track("failed", p, "load_" + error.GetCode());
+                if (_bannerLoaded) return;   // a failed refresh keeps the ad on screen
+                _bannerAttempt = Mathf.Min(_bannerAttempt + 1, 6);
+                _bannerRetryAt = Time.realtimeSinceStartup + Mathf.Min(60f, Mathf.Pow(2f, _bannerAttempt));
+                DropBanner();
+            });
+            banner.OnAdImpressionRecorded += () => OnMainThread(() => Track("impression", p));
+            banner.OnAdPaid += v => OnMainThread(() => LogPaid(p, v));
+            Track("request", p);
+            banner.LoadAd(new AdRequest());
+        }
+
+        private void DropBanner()
+        {
+            _banner?.Destroy();
+            _banner = null;
+            _bannerVisible = false;
+        }
+
+        /// <summary>
+        /// One logcat line and one Firebase event (ember_ad_request, _impression,
+        /// _completed, _failed, _reward). The names avoid Firebase's reserved ad_*
+        /// events. Android only: the analytics library ships with Firestore.
+        /// </summary>
+        private static void Track(string stage, AdPlacement p, string reason = null)
+        {
+            var format = MonetizationSettings.Format(p).ToString();
+            Debug.Log($"[ADS] {stage} placement={p} format={format} reason={reason}");
+            if (Application.isEditor || Application.platform != RuntimePlatform.Android) return;
+            try
+            {
+                using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                using var type = new AndroidJavaClass("com.google.firebase.analytics.FirebaseAnalytics");
+                using var analytics = type.CallStatic<AndroidJavaObject>("getInstance", activity);
+                using var bundle = new AndroidJavaObject("android.os.Bundle");
+                bundle.Call("putString", "placement", p.ToString());
+                bundle.Call("putString", "ad_format", format);
+                if (reason != null) bundle.Call("putString", "reason", reason);
+                analytics.Call("logEvent", "ember_ad_" + stage, bundle);
+            }
+            catch (Exception e) { Debug.LogWarning($"[ADS] analytics unavailable: {e.Message}"); }
         }
 
         /// <summary>One logcat line per paid impression, so each placement's earnings can be read off a test.</summary>
-        private static void LogPaid(string placement, AdValue v) =>
-            Debug.Log($"[ADS] paid placement={placement} micros={v.Value} currency={v.CurrencyCode} precision={v.Precision}");
+        private static void LogPaid(AdPlacement p, AdValue v) =>
+            Debug.Log($"[ADS] paid placement={p} micros={v.Value} currency={v.CurrencyCode} precision={v.Precision}");
 
         #endregion
 
