@@ -36,6 +36,12 @@ namespace Emberline.Campaign
     }
 
     /// <summary>
+    /// Auto plays the side-scrolling level when one is built and the 3D mission
+    /// otherwise; the other two say which, whatever has been built.
+    /// </summary>
+    public enum GameplayMode { Auto, SideScroll, Battle3D }
+
+    /// <summary>
     /// One campaign mission: the ten fields the design rule requires, plus what
     /// the game needs to actually stage it. Plain data, authored in code like
     /// the rest of the catalogue — a ScriptableObject per mission would be a
@@ -43,6 +49,9 @@ namespace Emberline.Campaign
     /// </summary>
     public class CampaignMission
     {
+        /// <summary>Which game this mission plays as; see <see cref="GameplayMode"/>.</summary>
+        public GameplayMode mode = GameplayMode.Auto;
+
         // ---- the ten required fields
         public int id;
         public string name = "";

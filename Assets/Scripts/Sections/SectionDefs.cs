@@ -1,3 +1,4 @@
+using UnityEngine;
 namespace Emberline.Sections
 {
     /// <summary>The playable sections: scene, name and what the player is told to do.</summary>
@@ -45,6 +46,11 @@ namespace Emberline.Sections
             new() { id = 40, hidden = true, results = true, title = "BROKEN CHAINS", scene = "Side_Chains", openBeat = "chains_open", stagedEnd = true, objective = "OPEN BOTH PENS AND BURN THE CAMP" },
             new() { id = 41, hidden = true, results = true, title = "THE EXECUTION GROUND", scene = "Side_Execution", openBeat = "exec_open", stagedEnd = true, objective = "REACH THE PLATFORM IN TIME" },
             new() { id = 42, hidden = true, results = true, title = "GORO'S ARMY", scene = "Side_Army", openBeat = "army_open", stagedEnd = true, objective = "BREAK THE FORMATION" },
+            new() { id = 43, hidden = true, results = true, title = "THE BLACKSMITH", scene = "Side_Blacksmith", openBeat = "smith_open", stagedEnd = true, objective = "GET THE SMITH OUT" },
+            new() { id = 44, hidden = true, results = true, title = "THE SIEGE", scene = "Side_Siege", openBeat = "siege_open", stagedEnd = true, objective = "HOLD THE THREE GATES" },
+            new() { id = 45, hidden = true, results = true, title = "THE HUNTER RETURNS", scene = "Side_GoroHunt", openBeat = "hunt_open", stagedEnd = true, objective = "OUTRUN GORO" },
+            new() { id = 46, hidden = true, results = true, title = "THE MOUNTAIN GATE", scene = "Side_Gate", openBeat = "gate_open", stagedEnd = true, objective = "BURN THE GATE AND TAKE IT" },
+            new() { id = 47, hidden = true, results = true, title = "GORO'S END", scene = "Side_GoroEnd", openBeat = "goro_open", stagedEnd = true, objective = "END IT" },
             new() { id = 14, hidden = true, results = true, title = "THE BROKEN HOUSE", scene = "Side_Broken", objective = "THE BROKEN HOUSE" },
             new() { id = 15, hidden = true, results = true, title = "FATHER'S MARK", scene = "Side_Mark", objective = "FATHER'S MARK" },
             new() { id = 16, hidden = true, results = true, title = "THE GIRL IN RED", scene = "Side_Red", objective = "THE GIRL IN RED" },
@@ -85,7 +91,19 @@ namespace Emberline.Sections
         };
 
         /// <summary>The side-scrolling level that plays a story mission, or 0 for none yet.</summary>
-        public static int ForStory(int levelId) => levelId switch
+        public static int ForStory(int levelId)
+        {
+            var mode = Campaign.GameplayMode.Auto;
+            foreach (var m in Emberline.Campaign.Campaign.Missions)
+                if (m.id == levelId) { mode = m.mode; break; }
+            if (mode == Campaign.GameplayMode.Battle3D) return 0;
+            var side = SideLevel(levelId);
+            if (side == 0 && mode == Campaign.GameplayMode.SideScroll)
+                Debug.LogWarning($"[Sections] mission {levelId} asks for side-scroll but has no level; playing it in 3D");
+            return side;
+        }
+
+        private static int SideLevel(int levelId) => levelId switch
         {
             1 => 9,    // ASHES
             2 => 10,   // RED THREAD
@@ -122,6 +140,11 @@ namespace Emberline.Sections
             33 => 40,  // BROKEN CHAINS
             34 => 41,  // THE EXECUTION GROUND
             35 => 42,  // GORO'S ARMY
+            36 => 43,  // THE BLACKSMITH
+            37 => 44,  // THE SIEGE
+            38 => 45,  // THE HUNTER RETURNS
+            39 => 46,  // THE MOUNTAIN GATE
+            40 => 47,  // GORO'S END
             73 => 8,   // THE AVALANCHE
             75 => 7,   // THE SILENT GATE
             _ => 0,

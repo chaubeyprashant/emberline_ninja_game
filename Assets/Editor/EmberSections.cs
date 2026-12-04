@@ -61,6 +61,11 @@ namespace Emberline.EditorTools
         public const string SideChains = "Assets/Scenes/Side_Chains.unity";
         public const string SideExecution = "Assets/Scenes/Side_Execution.unity";
         public const string SideArmy = "Assets/Scenes/Side_Army.unity";
+        public const string SideBlacksmith = "Assets/Scenes/Side_Blacksmith.unity";
+        public const string SideSiege = "Assets/Scenes/Side_Siege.unity";
+        public const string SideGoroHunt = "Assets/Scenes/Side_GoroHunt.unity";
+        public const string SideGate = "Assets/Scenes/Side_Gate.unity";
+        public const string SideGoroEnd = "Assets/Scenes/Side_GoroEnd.unity";
         public const string SideForest = "Assets/Scenes/Side_Forest.unity";
         public const string SideFortress = "Assets/Scenes/Side_Fortress.unity";
         public const string SideMountain = "Assets/Scenes/Side_Mountain.unity";
@@ -107,6 +112,11 @@ namespace Emberline.EditorTools
             EmberlineBootstrap.BuildSectionScene(SideChains, EnvThemeId.Fortress, BrokenChains);
             EmberlineBootstrap.BuildSectionScene(SideExecution, EnvThemeId.Fortress, ExecutionGround);
             EmberlineBootstrap.BuildSectionScene(SideArmy, EnvThemeId.RainyBattlefield, GorosArmy);
+            EmberlineBootstrap.BuildSectionScene(SideBlacksmith, EnvThemeId.Village, Blacksmith);
+            EmberlineBootstrap.BuildSectionScene(SideSiege, EnvThemeId.BurningVillage, Siege);
+            EmberlineBootstrap.BuildSectionScene(SideGoroHunt, EnvThemeId.Mountain, HunterReturns);
+            EmberlineBootstrap.BuildSectionScene(SideGate, EnvThemeId.Fortress, MountainGate);
+            EmberlineBootstrap.BuildSectionScene(SideGoroEnd, EnvThemeId.Fortress, GorosEnd);
             EmberlineBootstrap.BuildSectionScene(SideForest, EnvThemeId.VillageDawn, ForestJourney);
             EmberlineBootstrap.BuildSectionScene(SideFortress, EnvThemeId.Castle, FortressInfiltration);
             EmberlineBootstrap.BuildSectionScene(SideMountain, EnvThemeId.Mountain, MountainEscape);
@@ -114,7 +124,7 @@ namespace Emberline.EditorTools
             // Development builds carry the sections; the store bundle lists its
             // scenes explicitly and does not.
             var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            foreach (var p in new[] { ForestScene, RuinsScene, ArrivalScene, SideAshes, SideRedThread, SideLanterns, SideToll, SideKawai, SideBroken, SideMark, SideRed, SideSerpent, SideSupply, SideCargo, SideAshfall, SideSurvivor, SideHidden, SideWatchfire, SideMessenger, SideLetter, SideDaughter, SideLantern2, SideHunter, SideFootprints, SideSnow, SideBlades, SideCamp, SideBlind, SideThread, SideDecoy, SideTrap, SideShade, SideFortressRoad, SideWagons, SideChains, SideExecution, SideArmy, SideForest, SideFortress, SideMountain })
+            foreach (var p in new[] { ForestScene, RuinsScene, ArrivalScene, SideAshes, SideRedThread, SideLanterns, SideToll, SideKawai, SideBroken, SideMark, SideRed, SideSerpent, SideSupply, SideCargo, SideAshfall, SideSurvivor, SideHidden, SideWatchfire, SideMessenger, SideLetter, SideDaughter, SideLantern2, SideHunter, SideFootprints, SideSnow, SideBlades, SideCamp, SideBlind, SideThread, SideDecoy, SideTrap, SideShade, SideFortressRoad, SideWagons, SideChains, SideExecution, SideArmy, SideBlacksmith, SideSiege, SideGoroHunt, SideGate, SideGoroEnd, SideForest, SideFortress, SideMountain })
                 if (!list.Exists(s => s.path == p)) list.Add(new EditorBuildSettingsScene(p, true));
             EditorBuildSettings.scenes = list.ToArray();
             AssetDatabase.SaveAssets();
@@ -1032,15 +1042,25 @@ namespace Emberline.EditorTools
             }
 
             /// <summary>Run: a front of fire and falling roof comes down the road behind him.</summary>
-            public Journey Chase(string shout, bool pale = false)
+            public Journey Chase(string shout, bool pale = false, string hunter = null)
             {
-                var front = new GameObject(pale ? "PaleHunter" : "FireFront");
+                var front = new GameObject(hunter ?? (pale ? "PaleHunter" : "FireFront"));
                 front.transform.SetParent(_root, false);
                 var chase = front.AddComponent<Pursuer>();
                 chase.rail = _w.Rail; chase.speed = 3.9f; chase.headStart = 17f;
-                chase.caughtText = pale ? "IT TOUCHES YOU" : "THE FIRE TAKES YOU";
+                chase.caughtText = hunter != null ? $"{hunter} HAS YOU" : pale ? "IT TOUCHES YOU" : "THE FIRE TAKES YOU";
+                var src = hunter != null ? Resources.Load<GameObject>("Prefabs/Cast/" + hunter) : null;
+                if (src != null)
+                {
+                    // The man himself, not a wall of flame. Not a cast member: the scenes make their own.
+                    var man = Object.Instantiate(src, front.transform);
+                    man.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                    var member = man.GetComponentInChildren<Story.CastMember>();
+                    if (member != null) Object.DestroyImmediate(member);
+                    foreach (var c in man.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+                }
                 var rnd = new System.Random(14);
-                for (var i = 0; i < 30; i++)
+                for (var i = 0; i < (src != null ? 0 : 30); i++)
                 {
                     var f = _w.Box("Flame", Vector3.zero, new Vector3(0.7f, 1.4f + (float)rnd.NextDouble() * 2.6f, 0.7f),
                         pale ? (i % 3 == 0 ? "Env_stone" : "Env_stoneDark") : i % 3 == 0 ? "Env_colorYellow" : "Env_colorRed",
@@ -1213,6 +1233,22 @@ namespace Emberline.EditorTools
                 Road(8f);
                 road(this);
                 d.to = _x;
+                return Road(4f);
+            }
+
+            /// <summary>Walk someone slower out over a stretch; the bar at its end waits for him.</summary>
+            public Journey Walk(string who, System.Action<Journey> road)
+            {
+                Mark();
+                var host = new GameObject($"Escort_{_x:0}");
+                host.transform.SetParent(_root, false);
+                var w = host.AddComponent<Escort>();
+                w.who = who; w.from = _x + 6f;
+                Road(10f);
+                road(this);
+                Road(12f);
+                w.to = _x;
+                w.door = _w.Box("EscortBar", new Vector3(_x - 5f, Y + 3f, 0f), new Vector3(0.9f, 6f, 6f), "Env_woodDark", parent: host.transform);
                 return Road(4f);
             }
 
@@ -1586,6 +1622,74 @@ namespace Emberline.EditorTools
             .Climb(null, true)
             .Boss(EnemyKind.EliteWarrior, "elite", "OFFICER", "THE OFFICER", "army_officer", false, 1.5f)
             .End("army_end", "GorosArmy", 241, "qn_pine_1", "qn_broad_3", "qn_matsu_3");
+
+        // ---------------------------------------------------- chapter 4, missions 36-40
+
+        /// <summary>36: get the smith out; he is slow, and the road bars lift only for him.</summary>
+        private static Vector3 Blacksmith(Transform root) => new Journey(root, "Env_wood", "Env_woodDark")
+            .Note("HE MARKED EVERY BLADE THEY MADE HIM MAKE")
+            .Fight("THE FORGE GUARD", true, false, false, EnemyKind.Bandit, EnemyKind.PikeGuard)
+            .Scene("smith_toku")
+            .Walk("TOKU", j => j.Gap().Fight("THEY WANT HIM BACK", false, false, true, EnemyKind.Bandit, EnemyKind.Bandit).Gap())
+            .Climb(null, true).Bridge()
+            .Walk("TOKU", j => j.Rocks().Gap().Fight("ON THE ROAD", false, true, false, EnemyKind.RaiderAxe, EnemyKind.Assassin))
+            .Scene("smith_riders").Climb()
+            .Hold("HOLD THE RIDERS OFF", "MORE RIDERS", false,
+                new[] { EnemyKind.Bandit, EnemyKind.RaiderAxe }, new[] { EnemyKind.PikeGuard, EnemyKind.Bandit })
+            .Gap()
+            .End("smith_end", "Blacksmith", 251, "qn_sakura_3", "qn_broad_3", "qn_matsu_3");
+
+        /// <summary>37: three gates, each failing after the last, across a village on fire.</summary>
+        private static Vector3 Siege(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("THE WALLS WILL FAIL ONE AT A TIME").Gap()
+            .Hold("THE EAST GATE", "IT GIVES WAY", true,
+                new[] { EnemyKind.Bandit, EnemyKind.Bandit }, new[] { EnemyKind.PikeGuard, EnemyKind.Bomber })
+            .Climb(null, true).Bridge().Ridge("BOWS ON THE ROOFS", 2)
+            .Scene("siege_mid")
+            .Hold("THE WELL GATE", "THEY ARE OVER THE WALL", true,
+                new[] { EnemyKind.PikeGuard, EnemyKind.RaiderAxe }, new[] { EnemyKind.Assassin, EnemyKind.Bandit })
+            .Gap().Rocks().Climb().Gap()
+            .Hold("THE LAST GATE", "THE LAST WAVE", true,
+                new[] { EnemyKind.RaiderAxe, EnemyKind.PikeGuard }, new[] { EnemyKind.EliteWarrior, EnemyKind.Bandit })
+            .Climb(null, true)
+            .End("siege_end", "Siege", 257, "stump_round", "qn_pine_5", "stump_old");
+
+        /// <summary>38: Goro cannot be beaten here; he is behind you, and he wants it personally.</summary>
+        private static Vector3 HunterReturns(Transform root) => new Journey(root, "Env_stone", "Env_stoneDark")
+            .Note("HE CAME ALONE. AGAINST ORDERS.").Gap()
+            .Chase("GORO — RUN", false, "GORO")
+            .Fight("HIS OUTRIDERS", false, false, true, EnemyKind.RaiderAxe, EnemyKind.Bandit)
+            .Scene("hunt_goro")
+            .Chase("HE IS STILL COMING", false, "GORO")
+            .Climb(null, true).Bridge().Gap()
+            .Sneak("BETWEEN YOU AND THE ROAD", true, EnemyKind.PikeGuard, EnemyKind.RaiderAxe)
+            .Scene("hunt_ridge")
+            .Chase("OFF THE RIDGE", false, "GORO")
+            .Fight("THE MOUNTAIN ROAD", true, false, false, EnemyKind.RaiderAxe, EnemyKind.PikeGuard)
+            .End("hunt_end", "HunterReturns", 263, "qn_pine_4", "qn_pine_1", "stump_old");
+
+        /// <summary>39: under the wall's bows, burn the gate, take the gatehouse.</summary>
+        private static Vector3 MountainGate(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
+            .Note("GORO'S LAST WALL").Gap()
+            .Ridge("THE WALL SHOOTS DOWN", 3).Climb(null, true).Rocks()
+            .Fight("THE APPROACH", false, true, true, EnemyKind.PikeGuard, EnemyKind.PikeGuard)
+            .Bridge()
+            .Hold("BURN THE GATE", "THE GARRISON SALLIES — IT IS CATCHING", true,
+                new[] { EnemyKind.PikeGuard, EnemyKind.Bandit }, new[] { EnemyKind.RaiderAxe, EnemyKind.EliteWarrior })
+            .Scene("gate_falls").Gap().Blades().Climb()
+            .Fight("THE GATEHOUSE", true, false, true, EnemyKind.PikeGuard, EnemyKind.RaiderAxe, EnemyKind.EliteWarrior)
+            .Note("HER CELL. HER THREAD ON THE BARS.").Climb(null, true)
+            .End("gate_end", "MountainGate", 269, "qn_pine_5", "qn_matsu_1", "tree_pineDefaultA");
+
+        /// <summary>40: across his own yard to the man who learned from losing.</summary>
+        private static Vector3 GorosEnd(Transform root) => new Journey(root, "Env_stone", "Env_dirtDark")
+            .Note("THE YARD IS HIS").Gap()
+            .Fight("HIS LAST GUARD", true, false, true, EnemyKind.PikeGuard, EnemyKind.PikeGuard)
+            .Climb(null, true).Blades().Bridge()
+            .Fight("THE INNER STEPS", false, false, false, EnemyKind.RaiderAxe, EnemyKind.EliteWarrior)
+            .Rocks().Climb().Gap()
+            .Boss(EnemyKind.Chief, "goro", "GORO", "GORO", "goro_twice", true, 1.5f, "goro_pride")
+            .End("goro_death", "GorosEnd", 271, "stump_old", "qn_pine_4", "stump_round");
 
         private static Vector3 ForestJourney(Transform root)
         {

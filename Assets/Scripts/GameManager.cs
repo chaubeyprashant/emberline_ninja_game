@@ -315,6 +315,8 @@ namespace Emberline
             RevivesUsed = 0;
             _victoryDoubled = false;
             EnemyBrain.ResetAiTelemetry();
+            // The side view is a static: a 3D fight must not inherit it from the level before.
+            if (Session.Mode != LaunchMode.Section) Sections.SideScroll.Reset();
             switch (Session.Mode)
             {
                 case LaunchMode.Story:

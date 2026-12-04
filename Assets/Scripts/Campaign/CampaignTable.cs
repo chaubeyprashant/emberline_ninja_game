@@ -40,9 +40,10 @@ namespace Emberline.Campaign
             EnvThemeId theme, string purpose, string objective, string uniqueEvent, string discovery,
             string climax, string ending, string next, EnemyKind[] enemies = null, EnemyKind? boss = null,
             string foe = "", bool marsh = false, bool night = false, bool rain = false, bool snow = false,
-            bool fog = false, string beat = "", string plan = "", string[] dialogue = null) => new()
+            bool fog = false, string beat = "", string plan = "", string[] dialogue = null,
+            GameplayMode mode = GameplayMode.Auto) => new()
         {
-            id = id, name = name, types = types, region = region, theme = theme,
+            id = id, mode = mode, name = name, types = types, region = region, theme = theme,
             storyPurpose = purpose, primaryObjective = objective, uniqueEvent = uniqueEvent,
             storyDiscovery = discovery, climax = climax, ending = ending, nextReason = next,
             enemies = enemies ?? System.Array.Empty<EnemyKind>(), boss = boss, foe = foe,

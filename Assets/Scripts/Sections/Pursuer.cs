@@ -17,6 +17,7 @@ namespace Emberline.Sections
         public bool Running { get; private set; }
         public int Caught { get; private set; }
         private float _shake;
+        private CharacterRig _rig;
 
         public void Begin()
         {
@@ -24,6 +25,7 @@ namespace Emberline.Sections
             var motor = SceneRefs.Motor;
             Position = motor != null ? rail.Project(motor.transform.position) - headStart : 0f;
             gameObject.SetActive(true);
+            _rig = GetComponentInChildren<CharacterRig>();
             Apply();
         }
 
@@ -36,6 +38,7 @@ namespace Emberline.Sections
             if (motor == null) return;
             // Faster on the harder settings, never faster than Renzo runs.
             Position += Mathf.Min(5.6f, speed * Mathf.Lerp(0.8f, 1.25f, Difficulty.Now.EnemyDamage - 0.5f)) * Time.deltaTime;
+            if (_rig != null) _rig.move01 = 1f;
             var gap = rail.Project(motor.transform.position) - Position;
             if ((_shake -= Time.deltaTime) <= 0f && gap < 12f)
             {

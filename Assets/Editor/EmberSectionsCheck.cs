@@ -79,9 +79,17 @@ namespace Emberline.EditorTools
         [MenuItem("Emberline/Check Story Mission 34")] public static void RunStory34() => Begin(41, EmberSections.SideExecution);
         [MenuItem("Emberline/Check Story Mission 35")] public static void RunStory35() => Begin(42, EmberSections.SideArmy);
 
+        [MenuItem("Emberline/Check Story Mission 36")] public static void RunStory36() => Begin(43, EmberSections.SideBlacksmith);
+        [MenuItem("Emberline/Check Story Mission 37")] public static void RunStory37() => Begin(44, EmberSections.SideSiege);
+        [MenuItem("Emberline/Check Story Mission 38")] public static void RunStory38() => Begin(45, EmberSections.SideGoroHunt);
+        [MenuItem("Emberline/Check Story Mission 39")] public static void RunStory39() => Begin(46, EmberSections.SideGate);
+        [MenuItem("Emberline/Check Story Mission 40")] public static void RunStory40() => Begin(47, EmberSections.SideGoroEnd);
+
+        [MenuItem("Emberline/Check Mode Switching")] public static void RunModes() => Begin(100, EmberSections.SideAshes);
+
         private static int MissionOf(int section)
         {
-            for (var level = 1; level <= 35; level++) if (SectionDefs.ForStory(level) == section) return level;
+            for (var level = 1; level <= 40; level++) if (SectionDefs.ForStory(level) == section) return level;
             return 0;
         }
 
@@ -152,6 +160,12 @@ namespace Emberline.EditorTools
                         Finish(3, "exception: " + msg);
                 };
                 var id = SessionState.GetInt(Armed, 1);
+                if (id == 100)
+                {
+                    yield return Modes();
+                    Finish(_failed == 0 ? 0 : 1, _failed == 0 ? "all checks passed" : $"{_failed} failed");
+                    yield break;
+                }
                 if (id == 5)
                 {
                     yield return Mission2();
@@ -204,6 +218,88 @@ namespace Emberline.EditorTools
                 else if (id >= 6) yield return LongLevel(id);
                 else yield return Boss();
                 Finish(_failed == 0 ? 0 : 1, _failed == 0 ? "all checks passed" : $"{_failed} failed");
+            }
+
+            // ------------------------------------------------------ mode switching
+
+            private IEnumerator Modes()
+            {
+                var wait = Time.realtimeSinceStartup + 60f;
+                while (Time.realtimeSinceStartup < wait && (SceneRefs.Game == null
+                       || SceneRefs.Game.State != GameManager.Phase.Menu || Story.IntroVideo.Active != null)) yield return null;
+                var unlocked = PlayerPrefs.GetInt("story_unlocked", 1);
+                var lastBefore3D = 41;
+
+                yield return Mode("side mission", g => g.LaunchSection(9), LaunchMode.Section, true);
+                yield return Mode("3D duel after side", g => g.LaunchDuel(0), LaunchMode.Duel, false);
+                yield return Mode("side mission after duel", g => g.LaunchSection(10), LaunchMode.Section, true);
+                PlayerPrefs.SetInt("story_unlocked", lastBefore3D);
+                yield return Mode("3D story mission after side", g => g.LaunchStory(lastBefore3D - 1), LaunchMode.Story, false);
+                PlayerPrefs.SetInt("story_unlocked", unlocked);
+                PlayerPrefs.Save();
+
+                var first = Emberline.Campaign.Campaign.Missions[0];
+                first.mode = Campaign.GameplayMode.Battle3D;
+                var forced = SectionDefs.ForStory(first.id);
+                first.mode = Campaign.GameplayMode.Auto;
+                Expect(forced == 0 && SectionDefs.ForStory(first.id) != 0, "a mission set to Battle3D leaves the side level alone");
+                Expect(PlayerPrefs.GetInt("story_unlocked", 1) == unlocked, "story progress intact");
+            }
+
+            private IEnumerator Mode(string name, System.Action<GameManager> launch, LaunchMode mode, bool side)
+            {
+                EmberInput.Scripted = null;
+                Time.timeScale = 1f;
+                var old = SceneRefs.Game;
+                launch(old);
+                var until = Time.realtimeSinceStartup + 60f;
+                while (Time.realtimeSinceStartup < until)
+                {
+                    var g = SceneRefs.Game;
+                    if (g != null && g != old && Session.Mode == mode)
+                    {
+                        if (g.State == GameManager.Phase.Intro) g.BeginMission();
+                        if (g.State == GameManager.Phase.Playing && SceneRefs.Motor != null) break;
+                    }
+                    yield return null;
+                }
+                // The editor has no signed-in player, which would hold the HUD on the
+                // login screen: mark it passed, locally, rather than make an account.
+                var auth = Core.AuthManager.Instance;   // creates itself when asked for
+                foreach (var flag in new[] { "IsInitialised", "IsAuthenticated" })
+                    typeof(Core.AuthManager).GetProperty(flag).SetValue(auth, true);
+                // Let openings, boss cards and the camera blend finish.
+                yield return new WaitForSecondsRealtime(1f);
+                until = Time.realtimeSinceStartup + 40f;
+                while (GameManager.CinematicActive && Time.realtimeSinceStartup < until) yield return null;
+                yield return new WaitForSecondsRealtime(4f);
+                _gm = SceneRefs.Game; _motor = SceneRefs.Motor;
+                if (_gm == null || _motor == null || _gm.State != GameManager.Phase.Playing)
+                {
+                    Expect(false, $"{name}: reaches play ({_gm?.State})");
+                    yield break;
+                }
+                Expect(SideScroll.Mapping == side, $"{name}: side mapping {SideScroll.Mapping}");
+                Expect((GameObject.Find("Hold_left") != null) == side, $"{name}: arrow buttons {(side ? "shown" : "absent")}");
+                if (!side)
+                {
+                    var stick = GameObject.Find("StickBase");
+                    Expect(stick != null && stick.activeInHierarchy, $"{name}: joystick present");
+                    Expect(FindObjectsByType<SideScrollCamera>(FindObjectsSortMode.None).Length == 0, $"{name}: no side camera");
+                    Expect(!Core.MissionBounds.Unbounded || mode == LaunchMode.Story, $"{name}: arena bounds restored");
+                }
+                var players = FindObjectsByType<Player.PlayerLocomotion>(FindObjectsSortMode.None).Length;
+                var cameras = 0;
+                foreach (var cam in Camera.allCameras) if (cam.CompareTag("MainCamera")) cameras++;
+                var managers = FindObjectsByType<GameManager>(FindObjectsSortMode.None).Length;
+                Expect(players == 1 && cameras == 1 && managers == 1, $"{name}: one player, camera and manager ({players}/{cameras}/{managers})");
+                var from = _motor.transform.position;
+                EmberInput.Scripted = side ? new Vector2(1f, 0f) : new Vector2(0f, -1f);
+                yield return new WaitForSecondsRealtime(1.5f);
+                EmberInput.Scripted = null;
+                var moved = _motor.transform.position - from;
+                Expect(new Vector2(moved.x, moved.z).magnitude > 0.8f && (!side || Mathf.Abs(moved.z) < 0.3f),
+                    $"{name}: moves ({moved.x:0.0}, {moved.z:0.0})");
             }
 
             // --------------------------------------------------------- bot parts
