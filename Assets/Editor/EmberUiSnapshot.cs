@@ -110,6 +110,149 @@ namespace Emberline.EditorTools
         }
 
         /// <summary>
+        /// The combat HUD with sample values at 20:9 and 4:3, free and side view, plus a
+        /// press of every touch control checked against the input it should raise.
+        /// </summary>
+        [MenuItem("Emberline/Check HUD")]
+        public static void RenderCombatHud()
+        {
+            const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance;
+            const BindingFlags S = BindingFlags.NonPublic | BindingFlags.Static;
+            var failed = 0;
+            void Fail(string m) { failed++; Debug.LogError("[HUD] FAIL " + m); }
+
+            foreach (var (w, h) in new[] { (2400, 1080), (1440, 1080) })
+            foreach (var side in new[] { false, true })
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                var gm = new GameObject("GameManager").AddComponent<GameManager>();
+                var cam = new GameObject("SnapCam").AddComponent<Camera>();
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0.24f, 0.31f, 0.36f);
+                var rt = new RenderTexture(w, h, 24);
+                cam.targetTexture = rt;
+                var hudGo = new GameObject("EmberHud");
+                var hud = hudGo.AddComponent<UI.EmberHud>();
+                var t = typeof(UI.EmberHud);
+                T Get<T>(string n) => (T)t.GetField(n, F).GetValue(hud);
+                t.GetField("_gm", F).SetValue(hud, gm);
+                t.GetMethod("BuildCanvas", F).Invoke(hud, null);
+                var canvas = hudGo.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = cam;
+                canvas.planeDistance = 1f;
+                var scaler = hudGo.GetComponent<UnityEngine.UI.CanvasScaler>();
+                typeof(UnityEngine.UI.CanvasScaler).GetMethod("Handle", F).Invoke(scaler, null);
+                var screenEnum = t.GetNestedType("Screen", BindingFlags.NonPublic);
+                t.GetMethod("SetScreen", F).Invoke(hud, new[] { System.Enum.Parse(screenEnum, "Hud") });
+                if (side)
+                {
+                    var rail = new GameObject("Rail").AddComponent<Sections.SectionRail>();
+                    typeof(Sections.SideScroll).GetProperty("Rail").SetValue(null, rail);
+                    Sections.SideScroll.Weight = 1f;
+                    t.GetMethod("UpdateSideControls", F).Invoke(hud, null);
+                    Get<RectTransform>("_stickBase").gameObject.SetActive(false);
+                    Get<RectTransform>("_stickKnob").gameObject.SetActive(false);
+                }
+
+                // Sample values, so the picture shows a fight rather than empty widgets.
+                Get<UnityEngine.UI.Image>("_hpFill").fillAmount = 0.58f;
+                Get<UnityEngine.UI.Image>("_hpTrail").fillAmount = 0.72f;
+                Get<UnityEngine.UI.Image>("_senFill").fillAmount = 0.6f;
+                Get<UnityEngine.UI.Image>("_surgeCharge").fillAmount = 1f;
+                Get<UnityEngine.UI.Image>("_flickerCd").fillAmount = 0.55f;
+                Get<TMPro.TMP_Text>("_hpValue").text = "174 / 300";
+                Get<TMPro.TMP_Text>("_waveLabel").text = "1:24";
+                Get<TMPro.TMP_Text>("_modeLabel").text = side ? "" : "STAGE 2/4";
+                Get<TMPro.TMP_Text>("_objectiveText").text = "FOLLOW THE RED MARK";
+                Get<CanvasGroup>("_objectiveGroup").alpha = 1f;
+                Get<TMPro.TMP_Text>("_comboText").text = "12";
+                Get<CanvasGroup>("_comboGroup").alpha = 1f;
+                Canvas.ForceUpdateCanvases();
+
+                var root = Get<RectTransform>("_screenRoot");
+                var controls = new System.Collections.Generic.List<RectTransform>();
+                foreach (var fx in root.GetComponentsInChildren<UI.UiKit.TouchFx>())
+                    controls.Add((RectTransform)fx.transform);
+                var frame = (RectTransform)canvas.transform;
+                Vector2 Centre(RectTransform r) => frame.InverseTransformPoint(r.TransformPoint(r.rect.center));
+                for (var i = 0; i < controls.Count; i++)
+                {
+                    var a = Centre(controls[i]);
+                    var ra = controls[i].rect.width * 0.5f;
+                    if (Mathf.Abs(a.x) + ra > frame.rect.width * 0.5f || Mathf.Abs(a.y) + ra > frame.rect.height * 0.5f)
+                        Fail($"{controls[i].name} off screen at {w}x{h}");
+                    for (var j = i + 1; j < controls.Count; j++)
+                        if (Vector2.Distance(a, Centre(controls[j])) < ra + controls[j].rect.width * 0.5f - 2f)
+                            Fail($"{controls[i].name} overlaps {controls[j].name} at {w}x{h}");
+                }
+
+                var input = typeof(Core.EmberInput);
+                bool Flag(string n) => (bool)input.GetField(n, S).GetValue(null);
+                void Fire(RectTransform c, UnityEngine.EventSystems.EventTriggerType id)
+                {
+                    foreach (var e in c.GetComponent<UnityEngine.EventSystems.EventTrigger>().triggers)
+                        if (e.eventID == id) e.callback.Invoke(null);
+                }
+                void Check(string control, string flag, bool hold)
+                {
+                    var c = controls.Find(x => x.name == control);
+                    if (c == null) { Fail(control + " missing"); return; }
+                    Core.EmberInput.ResetHeld();
+                    if (!hold) input.GetField(flag, S).SetValue(null, false);
+                    Fire(c, UnityEngine.EventSystems.EventTriggerType.PointerDown);
+                    if (!Flag(flag)) Fail($"{control} did not raise {flag}");
+                    if (!hold) return;
+                    Fire(c, UnityEngine.EventSystems.EventTriggerType.PointerUp);
+                    if (Flag(flag)) Fail($"{control} stayed held");
+                }
+                Check("Cb_STRIKE", "_strike", false);
+                Check("Cb_CLEAVE", "_cleave", false);
+                Check("Cb_CLEAVE", "_cleaveHeld", true);
+                Check("Cb_FLICKER", "_flicker", false);
+                Check("Cb_SURGE", "_surge", false);
+                Check("Cb_KUNAI", "_kunai", false);
+                Check("Cb_JUMP", "_jump", false);
+                Check("Cb_CROUCH", "_crouchHeld", true);
+                Check("Cb_TARGET", "_cycle", false);
+                if (side)
+                {
+                    Check("Hold_block", "_blockHeld", true);
+                    foreach (var (name, want) in new[] { ("Hold_left", -1f), ("Hold_right", 1f) })
+                    {
+                        var c = controls.Find(x => x.name == name);
+                        Fire(c, UnityEngine.EventSystems.EventTriggerType.PointerDown);
+                        if (Get<float>("_sideDir") != want) Fail(name + " did not steer");
+                        Fire(c, UnityEngine.EventSystems.EventTriggerType.PointerUp);
+                        if (Get<float>("_sideDir") != 0f) Fail(name + " stayed held");
+                    }
+                }
+                Core.EmberInput.ResetHeld();
+
+                var file = $"Logs/hud_{(side ? "side" : "free")}_{w}x{h}.png";
+                cam.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                tex.Apply();
+                RenderTexture.active = null;
+                System.IO.File.WriteAllBytes(file, tex.EncodeToPNG());
+
+                if (controls.Find(x => x.name == "Pause") is { } pause)
+                {
+                    pause.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                    if (!Get<bool>("_settingsOpen")) Fail("pause did not open settings");
+                }
+                else Fail("Pause missing");
+                Time.timeScale = 1f;
+                Sections.SideScroll.Reset();
+                Debug.Log($"[HUD] {file}: {controls.Count} controls");
+            }
+            Debug.Log(failed == 0 ? "[HUD] PASS" : $"[HUD] {failed} failures");
+            if (Application.isBatchMode) EditorApplication.Exit(failed == 0 ? 0 : 1);
+        }
+
+        /// <summary>
         /// Dev perf overlay: edit mode never runs Start, so the panel is built
         /// and fed a synthetic frame window through reflection, the same way the
         /// menu screens above are driven.

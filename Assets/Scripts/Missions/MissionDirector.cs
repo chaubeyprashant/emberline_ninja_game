@@ -254,6 +254,34 @@ namespace Emberline.Missions
 
             SpawnStageEnemies(s);
             SpawnStageFoe(s);
+            if (s.flee != null && s.flee.Length > 1) ChaseRunner.Attach(s.flee);
+            if (!string.IsNullOrEmpty(s.talkBeat)) StartCoroutine(Talk(s.talkBeat));
+        }
+
+        private int _talkTicket, _talkTurn;
+
+        /// <summary>Speak a beat's lines over play, one after another; beats queue.</summary>
+        private System.Collections.IEnumerator Talk(string beatId)
+        {
+            var beat = Resources.Load<Story.StoryBeat>("Story/" + beatId);
+            if (beat == null) yield break;
+            var ticket = _talkTicket++;
+            while (_talkTurn != ticket) yield return null;
+            yield return Lines(beat);
+            _talkTurn++;
+        }
+
+        /// <summary>A beat's lines as subtitles over play (missions and sections).</summary>
+        public static System.Collections.IEnumerator Lines(Story.StoryBeat beat)
+        {
+            foreach (var shot in beat.shots)
+            {
+                if (string.IsNullOrWhiteSpace(shot.line)) continue;
+                while (GameManager.CinematicActive) yield return null;
+                var seconds = Mathf.Max(2.4f, shot.duration);
+                UI.EmberHud.Live?.Subtitle(shot.speaker, shot.line, seconds);
+                yield return new WaitForSeconds(seconds);
+            }
         }
 
         private void SpawnStageEnemies(MissionStage s)
@@ -630,7 +658,8 @@ namespace Emberline.Missions
         {
             var clearing = s.goal is StageGoal.Wave or StageGoal.Eliminate or StageGoal.Assassinate
                 or StageGoal.Duel or StageGoal.BossFight or StageGoal.Stealth or StageGoal.Listen or StageGoal.Chase;
-            if (!clearing || _player == null) { _stragglerT = 0f; return; }
+            // A runner is meant to be far away: never fetch him back.
+            if (!clearing || _player == null || s.flee is { Length: > 1 }) { _stragglerT = 0f; return; }
 
             var alive = AliveExcludingPhaseBoss();
             if (alive == 0 || alive > 2) { _stragglerT = 0f; _stragglerAlive = alive; return; }

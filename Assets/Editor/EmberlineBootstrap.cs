@@ -28,7 +28,10 @@ namespace Emberline.EditorTools
         /// in the editor and silently missing from every APK.
         /// </summary>
         private static readonly string[] ShippedScenes =
-            { OpeningScene, RooftopScene, MarshScene, ZoneSceneRef };
+            { OpeningScene, RooftopScene, MarshScene, ZoneSceneRef,
+              // story missions played as side-scrolling levels
+              "Assets/Scenes/Side_Ashes.unity", "Assets/Scenes/Side_RedThread.unity", "Assets/Scenes/Side_Lanterns.unity", "Assets/Scenes/Side_Toll.unity", "Assets/Scenes/Side_Kawai.unity", "Assets/Scenes/Side_Broken.unity", "Assets/Scenes/Side_Mark.unity", "Assets/Scenes/Side_Red.unity", "Assets/Scenes/Side_Serpent.unity", "Assets/Scenes/Side_Supply.unity", "Assets/Scenes/Side_Cargo.unity", "Assets/Scenes/Side_Ashfall.unity", "Assets/Scenes/Side_Survivor.unity", "Assets/Scenes/Side_Hidden.unity", "Assets/Scenes/Side_Watchfire.unity", "Assets/Scenes/Side_Messenger.unity", "Assets/Scenes/Side_Letter.unity", "Assets/Scenes/Side_Daughter.unity", "Assets/Scenes/Side_Lantern2.unity", "Assets/Scenes/Side_Hunter.unity", "Assets/Scenes/Side_Footprints.unity", "Assets/Scenes/Side_Snow.unity", "Assets/Scenes/Side_Blades.unity", "Assets/Scenes/Side_Camp.unity", "Assets/Scenes/Side_Blind.unity", "Assets/Scenes/Side_Thread.unity", "Assets/Scenes/Side_Decoy.unity", "Assets/Scenes/Side_Trap.unity", "Assets/Scenes/Side_Shade.unity", "Assets/Scenes/Side_Forest.unity",
+              "Assets/Scenes/Side_Fortress.unity", "Assets/Scenes/Side_Mountain.unity" };
 
         /// <summary>The open mission zone, built by EmberZone.</summary>
         private const string ZoneSceneRef = "Assets/Scenes/Zone.unity";
@@ -181,15 +184,27 @@ namespace Emberline.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>
+        /// A side-scroll section scene: the same player, camera, HUD and game
+        /// manager as a mission, with the section's own world in place of the valley.
+        /// </summary>
+        internal static void BuildSectionScene(string path, EnvThemeId themeId,
+            System.Func<Transform, Vector3> world)
+        {
+            var prefabs = BuildEnemyPrefabs();
+            BuildScene(Theme.Rooftop, path, RooftopMission(), prefabs, "", "", themeId, world);
+        }
+
         private static void BuildScene(Theme theme, string path, MissionDef mission,
-            GameObject[] prefabs, string otherScene, string otherLabel)
+            GameObject[] prefabs, string otherScene, string otherLabel,
+            EnvThemeId? themeOverride = null, System.Func<Transform, Vector3> sectionWorld = null)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             // Environment theme: light, fog, palette, weather and ambient life come
             // from the theme table rather than from this builder, so a new place
             // is a row in EnvThemes, not another branch here.
-            var themeId = theme == Theme.Marsh ? EnvThemeId.Graveyard : EnvThemeId.Village;
+            var themeId = themeOverride ?? (theme == Theme.Marsh ? EnvThemeId.Graveyard : EnvThemeId.Village);
             var env = EnvThemes.Get(themeId);
 
             BuildLighting(theme, env);
@@ -199,13 +214,21 @@ namespace Emberline.EditorTools
             // fought in the real place now, and the two themes differ by light and
             // weather rather than by being two identical boxes.
             var worldRoot = new GameObject("Zone").transform;
-            EmberZone.BuildWorld(worldRoot, $"Assets/Art/Environments/Zone/Meshes",
-                withMarkers: true);
+            Vector3 spawnAt;
+            if (sectionWorld == null)
+            {
+                EmberZone.BuildWorld(worldRoot, $"Assets/Art/Environments/Zone/Meshes",
+                    withMarkers: true);
+                // BuildPlayer stands Renzo at y = 0, which is under the meadow.
+                spawnAt = Emberline.Core.Ground.Snap(new Vector3(0f, 0f, -3f)) + Vector3.up * 0.2f;
+            }
+            else
+            {
+                spawnAt = sectionWorld(worldRoot);
+            }
 
             var player = BuildPlayer();
-            // BuildPlayer stands Renzo at y = 0, which is under the meadow.
-            player.transform.position = Emberline.Core.Ground.Snap(
-                new Vector3(0f, 0f, -3f)) + Vector3.up * 0.2f;
+            player.transform.position = spawnAt;
             BuildCamera(player.transform, theme);
 
             var atmoGo = new GameObject("AtmosphereSpawner");
@@ -215,12 +238,15 @@ namespace Emberline.EditorTools
             // The region beyond the baked valley streams in at runtime; the
             // clock and the weather only run in explore, so a mission keeps the
             // look it was validated with.
-            var worldGo = new GameObject("World");
-            var streamer = worldGo.AddComponent<Core.WorldStreamer>();
-            streamer.terrainMaterial = EmberTerrain.EnsureMaterial();
-            streamer.waterMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Prefabs/Mat_ZoneWater.mat");
-            worldGo.AddComponent<Core.TimeOfDay>();
-            worldGo.AddComponent<Core.WeatherSystem>();
+            if (sectionWorld == null)
+            {
+                var worldGo = new GameObject("World");
+                var streamer = worldGo.AddComponent<Core.WorldStreamer>();
+                streamer.terrainMaterial = EmberTerrain.EnsureMaterial();
+                streamer.waterMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Prefabs/Mat_ZoneWater.mat");
+                worldGo.AddComponent<Core.TimeOfDay>();
+                worldGo.AddComponent<Core.WeatherSystem>();
+            }
 
             var gmGo = new GameObject("GameManager");
             var gm = gmGo.AddComponent<GameManager>();
@@ -269,6 +295,11 @@ namespace Emberline.EditorTools
             {
                 var go = r.gameObject;
                 if (player != null && go.transform.IsChildOf(player.transform)) continue;
+                // Hazards move: a moving renderer must not be batched as static.
+                if (go.GetComponentInParent<Sections.MovingPlatform>() != null
+                    || go.GetComponentInParent<Sections.CollapsePlatform>() != null
+                    || go.GetComponentInParent<Sections.SwingBlade>() != null
+                    || go.GetComponentInParent<Sections.FallingRock>() != null) continue;
                 // The Quaternius hero trees carry Unity 6 Mesh LODs, which a static
                 // batch would merge away; they keep occlusion but draw on their own.
                 var root = PrefabUtility.GetNearestPrefabInstanceRoot(go);

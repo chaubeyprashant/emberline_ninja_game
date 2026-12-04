@@ -1,0 +1,126 @@
+namespace Emberline.Sections
+{
+    /// <summary>The playable sections: scene, name and what the player is told to do.</summary>
+    public static class SectionDefs
+    {
+        public class Def
+        {
+            public int id;
+            public string title, blurb, scene, objective;
+            /// <summary>Set when the card starts a rebuilt mission directly.</summary>
+            public string pilot;
+            public int pilotId, level;
+            /// <summary>Ends with a closing scene and a results card.</summary>
+            public bool results, hidden;
+            /// <summary>Story beat staged as a cinematic when the mission opens.</summary>
+            public string openBeat = "";
+            /// <summary>The ending beat plays as a cinematic too.</summary>
+            public bool stagedEnd;
+        }
+
+        public static readonly Def[] All =
+        {
+            new() { id = 18, hidden = true, results = true, title = "THE SUPPLY ROUTE", scene = "Side_Supply", openBeat = "supply_open", stagedEnd = true, objective = "FOLLOW THE WAGONS AND BURN ONE" },
+            new() { id = 19, hidden = true, results = true, title = "SILENT CARGO", scene = "Side_Cargo", openBeat = "cargo_open", stagedEnd = true, objective = "REACH THE CARGO WITHOUT WAKING THE ROAD" },
+            new() { id = 20, hidden = true, results = true, title = "THE BROKEN VILLAGE", scene = "Side_Ashfall", openBeat = "ashfall_open", stagedEnd = true, objective = "SEARCH ASHFALL" },
+            new() { id = 21, hidden = true, results = true, title = "THE SURVIVOR", scene = "Side_Survivor", openBeat = "survivor_cellar", stagedEnd = true, objective = "GET OUT AND HOLD THE ROAD" },
+            new() { id = 22, hidden = true, results = true, title = "HIDDEN ROAD", scene = "Side_Hidden", openBeat = "road_open", stagedEnd = true, objective = "FOLLOW THE HIDDEN ROAD TO THE TOWER" },
+            new() { id = 23, hidden = true, results = true, title = "WATCHFIRE", scene = "Side_Watchfire", openBeat = "watch_open", stagedEnd = true, objective = "TAKE THE WATCHTOWER AND HOLD IT" },
+            new() { id = 24, hidden = true, results = true, title = "THE MESSENGER", scene = "Side_Messenger", openBeat = "messenger_open", stagedEnd = true, objective = "RUN THE MESSENGER DOWN" },
+            new() { id = 25, hidden = true, results = true, title = "DEAD LETTER", scene = "Side_Letter", openBeat = "letter_open", stagedEnd = true, objective = "FIND THE THREE PIECES OF THE KEY" },
+            new() { id = 26, hidden = true, results = true, title = "THE DAUGHTER", scene = "Side_Daughter", openBeat = "daughter_open", stagedEnd = true, objective = "REACH THE ROLLS, THEN GET OUT" },
+            new() { id = 27, hidden = true, results = true, title = "THE SECOND LANTERN", scene = "Side_Lantern2", openBeat = "lantern2_open", stagedEnd = true, objective = "LIGHT THE TOWERS AND BREAK THE SQUAD" },
+            new() { id = 28, hidden = true, results = true, title = "THE HUNTER", scene = "Side_Hunter", openBeat = "hunter_open", stagedEnd = true, objective = "GET OUT OF ITS GROUND" },
+            new() { id = 29, hidden = true, results = true, title = "NO FOOTPRINTS", scene = "Side_Footprints", openBeat = "nofoot_open", stagedEnd = true, objective = "CROSS THE CAMP UNSEEN" },
+            new() { id = 30, hidden = true, results = true, title = "BLOOD ON SNOW", scene = "Side_Snow", openBeat = "snow_open", stagedEnd = true, objective = "READ THE CLEARING" },
+            new() { id = 31, hidden = true, results = true, title = "THE THREE BLADES", scene = "Side_Blades", openBeat = "blades_open", stagedEnd = true, objective = "DEFEAT THE THREE BLADES" },
+            new() { id = 32, hidden = true, results = true, title = "THE SILENT CAMP", scene = "Side_Camp", openBeat = "camp_open", stagedEnd = true, objective = "SET THREE FIRES AND LEAVE" },
+            new() { id = 33, hidden = true, results = true, title = "THE BLIND PATH", scene = "Side_Blind", openBeat = "blind_open", stagedEnd = true, objective = "FOLLOW THE THREAD THROUGH THE FOG" },
+            new() { id = 34, hidden = true, results = true, title = "THE RED THREAD", scene = "Side_Thread", openBeat = "redthread_open", stagedEnd = true, objective = "FOLLOW THE RED THREAD" },
+            new() { id = 35, hidden = true, results = true, title = "THE DECOY", scene = "Side_Decoy", openBeat = "decoy_open", stagedEnd = true, objective = "REACH THE PEN" },
+            new() { id = 36, hidden = true, results = true, title = "THE HUNTER'S TRAP", scene = "Side_Trap", openBeat = "trap_open", stagedEnd = true, objective = "SURVIVE UNTIL THERE IS A WAY OUT" },
+            new() { id = 37, hidden = true, results = true, title = "PALE SHADE", scene = "Side_Shade", openBeat = "shade_open", stagedEnd = true, objective = "DEFEAT THE PALE SHADE" },
+            new() { id = 14, hidden = true, results = true, title = "THE BROKEN HOUSE", scene = "Side_Broken", objective = "THE BROKEN HOUSE" },
+            new() { id = 15, hidden = true, results = true, title = "FATHER'S MARK", scene = "Side_Mark", objective = "FATHER'S MARK" },
+            new() { id = 16, hidden = true, results = true, title = "THE GIRL IN RED", scene = "Side_Red", objective = "THE GIRL IN RED" },
+            new() { id = 17, hidden = true, results = true, title = "THE SERPENT", scene = "Side_Serpent", objective = "THE SERPENT" },
+            new() { id = 13, hidden = true, results = true, title = "THE HOUSE OF KAWAI", scene = "Side_Kawai",
+                blurb = "The old road passes a house the Kurogawa name still opens.", objective = "SEARCH THE HOUSE OF KAWAI" },
+            new() { id = 12, hidden = true, results = true, title = "THE TOLL-CAPTAIN", scene = "Side_Toll", openBeat = "toll_open",
+                blurb = "Goro keeps a road, and a road can be walked to.", objective = "TAKE THE TOLL ROAD TO ITS CAPTAIN" },
+            new() { id = 11, hidden = true, results = true, title = "THE LANTERNS", scene = "Side_Lanterns",
+                blurb = "The lights answer each other along the ridge.", objective = "FOLLOW THE LANTERNS" },
+            new() { id = 10, hidden = true, results = true, title = "RED THREAD", scene = "Side_RedThread",
+                blurb = "The red mark leads out of Yorune.", objective = "FOLLOW THE RED MARK" },
+            new() { id = 9, hidden = true, results = true, title = "ASHES", scene = "Side_Ashes",
+                blurb = "Renzo comes home to Yorune.", objective = "CROSS WHAT IS LEFT OF YORUNE" },
+            new() { id = 6, title = "A · FOREST JOURNEY", scene = "Side_Forest", results = true,
+                blurb = "The Silent Forest as one long level: jumps, climbs, a patrol, ambushes and the toll-captain.",
+                objective = "CROSS THE SILENT FOREST" },
+            new() { id = 7, title = "B · FORTRESS", scene = "Side_Fortress", results = true,
+                blurb = "The Silent Gate: slip past patrols, take the high walk, cross the traps.",
+                objective = "GET THROUGH THE SILENT GATE" },
+            new() { id = 8, title = "C · MOUNTAIN ESCAPE", scene = "Side_Mountain", results = true,
+                blurb = "The Avalanche: run the collapsing path with the mountain coming down behind you.",
+                objective = "OUTRUN THE AVALANCHE" },
+            new() { id = 5, title = "LANTERNS — MISSION 2", scene = "Rooftop", pilot = "P02_Lanterns", pilotId = 902, level = 2,
+                blurb = "New mission 2: the lanterns, the silent forest and the toll-captain.", objective = "" },
+            new() { id = 4, title = "ASHES — NEW MISSION", scene = "Section_Arrival",
+                blurb = "Pilot: come down over the burnt roofs of Yorune, then the rebuilt first mission.",
+                objective = "COME DOWN INTO YORUNE" },
+            new() { id = 1, hidden = true, title = "FOREST TRAIL", scene = "Section_Forest",
+                blurb = "Side-scrolling parkour: a broken bridge, a climb, blades, falling rock, a collapsing walkway and a moving platform.",
+                objective = "CROSS THE FOREST TRAIL" },
+            new() { id = 2, hidden = true, title = "BROKEN VILLAGE", scene = "Section_Ruins",
+                blurb = "Side-scrolling combat: a guarded pass, archers on the roofs, an ambush and a duel among the ruins.",
+                objective = "FIGHT THROUGH THE RUINS" },
+            new() { id = 3, hidden = true, title = "THE CAPTAIN'S ROAD", scene = "Rooftop",
+                blurb = "Third-person exploration along the road, then a dedicated arena and a cinematic boss.",
+                objective = "FOLLOW THE ROAD TO THE CAMP" },
+        };
+
+        /// <summary>The side-scrolling level that plays a story mission, or 0 for none yet.</summary>
+        public static int ForStory(int levelId) => levelId switch
+        {
+            1 => 9,    // ASHES
+            2 => 10,   // RED THREAD
+            3 => 11,   // THE LANTERNS
+            5 => 12,   // THE TOLL-CAPTAIN
+            6 => 13,   // THE HOUSE OF KAWAI
+            7 => 14,   // THE BROKEN HOUSE
+            8 => 15,   // FATHER'S MARK
+            9 => 16,   // THE GIRL IN RED
+            10 => 17,   // THE SERPENT
+            4 => 6,    // THE SILENT FOREST
+            11 => 18,  // THE SUPPLY ROUTE
+            12 => 19,  // SILENT CARGO
+            13 => 20,  // THE BROKEN VILLAGE
+            14 => 21,  // THE SURVIVOR
+            15 => 22,  // HIDDEN ROAD
+            16 => 23,  // WATCHFIRE
+            17 => 24,  // THE MESSENGER
+            18 => 25,  // DEAD LETTER
+            19 => 26,  // THE DAUGHTER
+            20 => 27,  // THE SECOND LANTERN
+            21 => 28,  // THE HUNTER
+            22 => 29,  // NO FOOTPRINTS
+            23 => 30,  // BLOOD ON SNOW
+            24 => 31,  // THE THREE BLADES
+            25 => 32,  // THE SILENT CAMP
+            26 => 33,  // THE BLIND PATH
+            27 => 34,  // THE RED THREAD
+            28 => 35,  // THE DECOY
+            29 => 36,  // THE HUNTER'S TRAP
+            30 => 37,  // PALE SHADE
+            73 => 8,   // THE AVALANCHE
+            75 => 7,   // THE SILENT GATE
+            _ => 0,
+        };
+
+        public static Def Get(int id)
+        {
+            foreach (var d in All) if (d.id == id) return d;
+            return All[0];
+        }
+    }
+}

@@ -1,0 +1,554 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 814b8fc7fb4eb427480893eff898b203, type: 3}
+  m_Name: P02_Lanterns
+  m_EditorClassIdentifier: Assembly-CSharp::Emberline.Missions.MissionPlan
+  id: 902
+  missionName: THE LANTERNS
+  missionType: STEALTH
+  briefing: The lights answer each other along the ridge. Follow them back to whoever
+    is lighting the first one.
+  debrief: A sealed report addressed to no one Renzo can name, and a burned page
+    that says only that a Kurogawa refused.
+  marsh: 0
+  nightOverride: 1
+  rain: 1
+  snow: 0
+  fog: 0
+  applyTheme: 1
+  theme: 0
+  missionRadius: 80
+  quietMarkers: 1
+  missionRadiusZ: 80
+  nextReason: Goro is beaten, not finished, and he was not the one in charge. What
+    the father refused is somewhere on the mountain.
+  region: RUINS
+  stages:
+  - goal: 17
+    objective: 
+    banner: 
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: lanterns_open
+    props: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 0
+    talkBeat: 
+    flee: []
+  - goal: 19
+    objective: READ THE LANTERNS
+    banner: THE FIRST LIGHT
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props:
+    - id: lanternA
+      label: THE FIRST LANTERN
+      point: {x: -9, y: 0, z: 13}
+      shape: 8
+      speaker: 
+      line: 
+      beatId: lanterns_signal
+      radius: 2.8
+      figurePath: []
+      lanternLine:
+      - {x: 2, y: 0, z: 17}
+      - {x: 14, y: 0, z: 12}
+      - {x: 19, y: 0, z: 2}
+    - id: lanternB
+      label: WITHIN EARSHOT
+      point: {x: 13, y: 0, z: 11}
+      shape: 0
+      speaker: 
+      line: 
+      beatId: lanterns_overheard
+      radius: 3
+      figurePath: []
+      lanternLine: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 1
+    talkBeat: 
+    flee: []
+  - goal: 7
+    objective: GET INSIDE THE COMMAND POST
+    banner: THREE ON THE POST
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 010000000000000007000000
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 1
+    talkBeat: 
+    flee: []
+  - goal: 19
+    objective: TAKE THEIR ORDERS
+    banner: SOMEONE IS GIVING ORDERS
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props:
+    - id: watch
+      label: COVER, ABOVE THE POST
+      point: {x: 17, y: 0, z: -3}
+      shape: 8
+      speaker: 
+      line: 
+      beatId: lanterns_officer
+      radius: 3
+      figurePath: []
+      lanternLine: []
+    - id: orders
+      label: WRITTEN ORDERS
+      point: {x: 9, y: 0, z: -12}
+      shape: 9
+      speaker: RENZO
+      line: '"Priority: Kurogawa. Report immediately if he appears." Signed with
+        a mark I don''t know.'
+      beatId: 
+      radius: 2.2
+      figurePath: []
+      lanternLine: []
+    bossHealthGate: 0.6
+    onComplete: 1
+    optional: 0
+    bonusShards: 1
+    checkpoint: 1
+    talkBeat: 
+    flee: []
+  - goal: 12
+    objective: GET OUT
+    banner: THEY KNOW YOU ARE HERE
+    hint: 
+    count: 1
+    duration: 55
+    point: {x: -14, y: 0, z: -8}
+    spawn: 
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 0
+    talkBeat: lanterns_document
+    flee: []
+  - goal: 1
+    objective: THEY FOUND YOU
+    banner: BRANCHES, BEHIND YOU
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 0b0000000b0000000900000000000000
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 0
+    talkBeat: forest_open
+    flee: []
+  - goal: 9
+    objective: STOP THE RUNNER
+    banner: ONE OF THEM RAN
+    hint: 
+    count: 1
+    duration: 45
+    point: {x: 0, y: 0, z: 0}
+    spawn: 00000000
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 0
+    talkBeat: 
+    flee:
+    - {x: 2, y: 0, z: 6}
+    - {x: 0, y: 0, z: 8}
+    - {x: -4, y: 0, z: 30}
+    - {x: -6, y: 0, z: 52}
+    - {x: 2, y: 0, z: 66}
+  - goal: 19
+    objective: SEARCH THE RUNNER
+    banner: 
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props:
+    - id: token
+      label: A STAMPED TOKEN
+      point: {x: 0, y: 0, z: 0}
+      shape: 4
+      speaker: RENZO
+      line: Toll-captain's mark. So you're the one they're reporting to.
+      beatId: 
+      radius: 2.2
+      figurePath: []
+      lanternLine: []
+    - id: prints
+      label: FOOTPRINTS, LEAVING
+      point: {x: -7, y: 0, z: 12}
+      shape: 5
+      speaker: RENZO
+      line: Going out. In a hurry.
+      beatId: 
+      radius: 2.2
+      figurePath: []
+      lanternLine: []
+    - id: blood
+      label: BLOOD ON THE LEAVES
+      point: {x: 2, y: 0, z: 16}
+      shape: 5
+      speaker: RENZO
+      line: One of them is hurt.
+      beatId: 
+      radius: 2.2
+      figurePath: []
+      lanternLine: []
+    - id: fire2
+      label: A DEAD FIRE
+      point: {x: 12, y: 0, z: 14}
+      shape: 6
+      speaker: RENZO
+      line: Doused, not burned out. They left fast.
+      beatId: 
+      radius: 2.2
+      figurePath: []
+      lanternLine: []
+    - id: patrolmap
+      label: A PATROL MAP
+      point: {x: 16, y: 0, z: 8}
+      shape: 7
+      speaker: RENZO
+      line: "Routes all round Yorune \u2014 and one of them marked differently. They're
+        moving people through here."
+      beatId: 
+      radius: 2.2
+      figurePath: []
+      lanternLine: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 0
+    talkBeat: forest_runner
+    flee: []
+  - goal: 7
+    objective: CROSS THE GUARDED FORD
+    banner: THEY HOLD THE CROSSING
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 010000000700000000000000
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 1
+    talkBeat: 
+    flee: []
+  - goal: 16
+    objective: SURVIVE HIM
+    banner: GORO, THE TOLL-CAPTAIN
+    hint: 
+    count: 1
+    duration: 26
+    point: {x: 0, y: 0, z: 0}
+    spawn: 02000000
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: goro
+    beatId: 
+    props: []
+    bossHealthGate: 0.6
+    onComplete: 13
+    optional: 0
+    bonusShards: 1
+    checkpoint: 1
+    talkBeat: forest_goro
+    flee: []
+  - goal: 12
+    objective: ESCAPE THE FOREST
+    banner: THEY ARE COMING
+    hint: 
+    count: 1
+    duration: 70
+    point: {x: -15, y: 0, z: -10}
+    spawn: 0b0000000900000007000000
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 0
+    talkBeat: forest_end
+    flee: []
+  - goal: 7
+    objective: GET INTO THE CHECKPOINT
+    banner: THEY HOLD THE ROAD
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 070000000100000000000000
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 1
+    talkBeat: 
+    flee: []
+  - goal: 19
+    objective: SEARCH THE TOLL POST
+    banner: HIS PAPERWORK
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props:
+    - id: ledger
+      label: THE ROUTE LEDGER
+      point: {x: 12, y: 0, z: 9}
+      shape: 9
+      speaker: RENZO
+      line: '"Yorune, search complete. Kurogawa, unresolved." And at the bottom:
+        if the boy returns, inform the Toll-Captain. They expected me.'
+      beatId: 
+      radius: 2.2
+      figurePath: []
+      lanternLine: []
+    - id: burned
+      label: A BURNED PAGE
+      point: {x: 15, y: 0, z: 3}
+      shape: 7
+      speaker: RENZO
+      line: "Older. Half of it is ash. \"Kurogawa\u2026 refused\u2026 the village\u2026
+        the mountain\u2026\" Father."
+      beatId: 
+      radius: 2.2
+      figurePath: []
+      lanternLine: []
+    - id: tollmark
+      label: A TOLL MARKER
+      point: {x: -6, y: 0, z: 14}
+      shape: 5
+      speaker: RENZO
+      line: Same mark as the token. This road is his.
+      beatId: 
+      radius: 2.2
+      figurePath: []
+      lanternLine: []
+    - id: barricade
+      label: A BARRICADE
+      point: {x: 6, y: 0, z: 17}
+      shape: 7
+      speaker: RENZO
+      line: Nothing moves along here without him knowing.
+      beatId: 
+      radius: 2.2
+      figurePath: []
+      lanternLine: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 1
+    talkBeat: toll_open
+    flee: []
+  - goal: 14
+    objective: GORO
+    banner: THE TOLL-CAPTAIN
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 02000000
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: goro
+    beatId: 
+    props: []
+    bossHealthGate: 0.62
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 1
+    talkBeat: toll_confront
+    flee: []
+  - goal: 14
+    objective: HE IS NOT TIRING
+    banner: PRESSURE
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props: []
+    bossHealthGate: 0.28
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 0
+    talkBeat: toll_mid
+    flee: []
+  - goal: 14
+    objective: BRING HIM DOWN
+    banner: ON ONE KNEE
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props: []
+    bossHealthGate: 0.08
+    onComplete: 13
+    optional: 0
+    bonusShards: 1
+    checkpoint: 1
+    talkBeat: toll_last
+    flee: []
+  - goal: 19
+    objective: SEARCH WHERE HE FELL
+    banner: 
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: 
+    props:
+    - id: sealed
+      label: A SEALED MESSAGE
+      point: {x: 0, y: 0, z: 0}
+      shape: 4
+      speaker: RENZO
+      line: '"The Kurogawa has returned. If he survives, continue the search." No
+        name under it. He was reporting to somebody.'
+      beatId: 
+      radius: 2.2
+      figurePath: []
+      lanternLine: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 0
+    talkBeat: toll_death
+    flee: []
+  - goal: 17
+    objective: 
+    banner: 
+    hint: 
+    count: 1
+    duration: 0
+    point: {x: 0, y: 0, z: 0}
+    spawn: 
+    pointB: {x: 0, y: 0, z: 0}
+    spawnB: 
+    foeDef: 
+    beatId: toll_end
+    props: []
+    bossHealthGate: 0.6
+    onComplete: 0
+    optional: 0
+    bonusShards: 1
+    checkpoint: 0
+    talkBeat: 
+    flee: []
+  dressing: 0900000002000000040000000500000003000000
+  ruinedVillage: 0
+  challenge: 0
+  challengeSeconds: 240
+  challengeShards: 3
+  baseShards: 4

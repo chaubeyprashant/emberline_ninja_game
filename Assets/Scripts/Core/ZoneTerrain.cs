@@ -430,15 +430,27 @@ namespace Emberline.Core
         /// <summary>Set by <see cref="ZoneWorld"/> when a valley scene loads.</summary>
         public static bool ZoneActive;
 
-        public static float HeightAt(float x, float z)
-            => ZoneActive ? ZoneTerrain.HeightAt(x, z) : 0f;
+        /// <summary>
+        /// A section's floor (platforms along a rail). When set it answers for
+        /// everything; given only x and z it reports the highest floor there.
+        /// </summary>
+        public static System.Func<Vector3, float> Provider;
 
-        public static float HeightAt(Vector3 p) => HeightAt(p.x, p.z);
+        /// <summary>The floor is something other than y = 0.</summary>
+        public static bool Active => ZoneActive || Provider != null;
+
+        public static float HeightAt(float x, float z)
+            => Provider != null ? Provider(new Vector3(x, 1e6f, z))
+             : ZoneActive ? ZoneTerrain.HeightAt(x, z) : 0f;
+
+        /// <summary>Floor under p, knowing how high p is (so a bridge is not the ground below it).</summary>
+        public static float HeightAt(Vector3 p)
+            => Provider != null ? Provider(p) : HeightAt(p.x, p.z);
 
         /// <summary>Same position, sitting on the floor.</summary>
         public static Vector3 Snap(Vector3 p)
         {
-            p.y = HeightAt(p.x, p.z);
+            p.y = HeightAt(p);
             return p;
         }
     }

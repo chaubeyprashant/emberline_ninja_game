@@ -160,6 +160,7 @@ namespace Emberline
             get
             {
                 if (State != Phase.Playing) return "";
+                if (Session.Mode == LaunchMode.Section) return Sections.SectionRuntime.Objective;
                 if (Session.Mode == LaunchMode.Explore)
                 {
                     if (_playerT == null) return "";
@@ -319,6 +320,10 @@ namespace Emberline
                 case LaunchMode.Story:
                 {
                     var level = Session.Story[Mathf.Clamp(Session.LevelIndex, 0, Session.Story.Length - 1)];
+                    // The first-launch opening and any other route that sets the mode
+                    // itself must not drop a rebuilt mission back into the old valley.
+                    var sideId = Pilot ? 0 : Sections.SectionDefs.ForStory(level.id);
+                    if (sideId != 0) { LaunchSection(sideId, Session.LevelIndex); return; }
                     if (level.marsh != isMarshScene) { LoadThemeScene(level.marsh); return; }
                     CurrentLevel = level;
                     _waves = level.waves;
@@ -335,7 +340,7 @@ namespace Emberline
                     // Staged plan, if this level has one authored. The plan drives
                     // objectives and pacing; waves remain the fallback.
                     CurrentPlan = Resources.Load<Missions.MissionPlan>(
-                        $"Missions/{level.planAsset}");
+                        $"Missions/{(Pilot ? Session.PlanOverride : level.planAsset)}");
                     State = Phase.Intro;
                     break;
                 }
@@ -379,6 +384,32 @@ namespace Emberline
                     WorldLandmarks.OnDiscovered += OnLandmarkFound;
                     State = Phase.Playing;
                     Announce("THE VALLEY IS OPEN");
+                    break;
+                }
+                case LaunchMode.Section:
+                {
+                    // A prototype section: its own scene, its own director, and nothing
+                    // written to the story save.
+                    var section = Sections.SectionDefs.Get(Session.SectionId);
+                    if (section.scene != SceneManager.GetActiveScene().name)
+                    {
+                        SceneManager.LoadScene(section.scene);
+                        return;
+                    }
+                    CurrentPlan = null;
+                    _waves = System.Array.Empty<EnemyKind[]>();
+                    _playerHealth?.SetMax(110f * Difficulty.Now.PlayerHp);
+                    Visibility.ResetConditions();
+                    State = Phase.Playing;
+                    Sections.SectionRuntime.Begin(this, section);
+                    // A story mission opens on its briefing, as it always has.
+                    var story = Sections.SectionRuntime.StoryIndex;
+                    if (story >= 0)
+                    {
+                        CurrentLevel = Session.Story[story];
+                        State = Phase.Intro;
+                    }
+                    Announce(section.title);
                     break;
                 }
                 case LaunchMode.Endless:
@@ -460,9 +491,26 @@ namespace Emberline
 
         // -------------------------------------------------------- hud actions
 
-        public void LaunchStory(int index)
+        private static bool Pilot => !string.IsNullOrEmpty(Session.PlanOverride);
+
+        /// <summary>The rebuilt first mission (test builds), played beside the saved campaign.</summary>
+        public void LaunchPilot(string plan = "P01_Ashes", int planId = 901, int levelIndex = 0)
         {
             Sfx3D.Ui();
+            Missions.Checkpoints.Clear(planId);
+            Session.Mode = LaunchMode.Story;
+            Session.LevelIndex = levelIndex;
+            Session.PlanOverride = plan;
+            LoadThemeScene(false);
+        }
+
+        public void LaunchStory(int index)
+        {
+            // Missions rebuilt as side-scrolling levels play as levels.
+            var side = Sections.SectionDefs.ForStory(Session.Story[index].id);
+            if (side != 0) { LaunchSection(side, index); return; }
+            Sfx3D.Ui();
+            Session.PlanOverride = null;
             Session.Mode = LaunchMode.Story;
             Session.LevelIndex = index;
             LoadThemeScene(Session.Story[index].marsh);
@@ -481,6 +529,17 @@ namespace Emberline
             Sfx3D.Ui();
             Session.Mode = LaunchMode.Endless;
             LoadThemeScene(false);
+        }
+
+        public void LaunchSection(int id, int storyIndex = -1)
+        {
+            Sfx3D.Ui();
+            Time.timeScale = 1f;
+            Session.Mode = LaunchMode.Section;
+            Session.PlanOverride = null;
+            if (storyIndex >= 0) Session.LevelIndex = storyIndex;
+            Sections.SectionRuntime.Launch(id, storyIndex);
+            SceneManager.LoadScene(Sections.SectionDefs.Get(id).scene);
         }
 
         public void LaunchExplore()
@@ -519,6 +578,7 @@ namespace Emberline
             if (Session.Mode == LaunchMode.Explore && _playerT != null) WorldState.Save(_playerT.position);
             WorldLandmarks.OnDiscovered -= OnLandmarkFound;
             Session.Mode = LaunchMode.None;
+            Session.PlanOverride = null;
             Time.timeScale = 1f;
             LoadThemeScene(false);
         }
@@ -532,6 +592,7 @@ namespace Emberline
 
         public void NextStoryLevel()
         {
+            if (Pilot) { OpenMenu(); return; }
             var next = Session.LevelIndex + 1;
             if (next < Session.Story.Length) LaunchStory(next);
             else OpenMenu();
@@ -608,6 +669,8 @@ namespace Emberline
                 ExploreUpdate();
                 return;
             }
+            // A section is run by its own director, not by waves.
+            if (Session.Mode == LaunchMode.Section) return;
 
             // A staged mission resolves on its own terms; the wave loop below is
             // only for levels without a plan.
@@ -854,7 +917,7 @@ namespace Emberline
             _playerRig?.SetMood(RigMood.Calm);
             Sfx3D.Win();
             var r = MissionResult();
-            if (ModeNow == LaunchMode.Story && CurrentLevel != null)
+            if (ModeNow == LaunchMode.Story && CurrentLevel != null && !Pilot)
             {
                 StarsEarned = r.rank is "S" or "A" ? 3 : r.rank == "B" ? 2 : 1;
                 Session.SaveStars(CurrentLevel.id, StarsEarned);
@@ -876,7 +939,8 @@ namespace Emberline
             }
             // Optional objectives banked by the director pay on top.
             if (_director != null) ShardsEarned += _director.BonusShards;
-            SkillTree.Shards += ShardsEarned;
+            if (!Pilot) SkillTree.Shards += ShardsEarned;
+            else ShardsEarned = 0;
             ScoreMission(won: true);
             Core.MonetizationManager.Instance.OnMissionComplete();   // interstitial pacing
         }

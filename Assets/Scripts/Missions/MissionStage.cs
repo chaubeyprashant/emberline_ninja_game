@@ -117,5 +117,11 @@ namespace Emberline.Missions
 
         /// <summary>Checkpoint here, so a retry resumes from this beat.</summary>
         public bool checkpoint;
+
+        /// <summary>A story beat whose lines are spoken while this stage is played, with no cutscene.</summary>
+        public string talkBeat = "";
+
+        /// <summary>Chase: the road the target runs. Empty means it simply fights.</summary>
+        public Vector3[] flee = System.Array.Empty<Vector3>();
     }
 }

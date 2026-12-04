@@ -113,7 +113,7 @@ namespace Emberline.Enemies
         /// below assumed it; in the valley the floor is a function of position, so
         /// "on the ground" and "in the air" both have to be measured against this.
         /// </summary>
-        private float GroundY => Core.Ground.HeightAt(transform.position.x, transform.position.z);
+        private float GroundY => Core.Ground.HeightAt(transform.position);
 
         /// <summary>
         /// A reeling, nearly-dead mook can be finished outright — as can one that
@@ -465,8 +465,12 @@ namespace Emberline.Enemies
             if (kind == EnemyKind.Shade) Sfx3D.ShadeWhisper();
         }
 
+        /// <summary>A script is moving this body (a chase): the AI waits.</summary>
+        public bool Scripted { get; set; }
+
         private void Update()
         {
+            if (Scripted && !Dead) return;
             if (_player == null || Dead && _state != State.Dying) return;
             if (GameManager.CinematicActive)
             {
@@ -1457,7 +1461,7 @@ namespace Emberline.Enemies
             _vertVel += -22f * dt;
             var p = transform.position;
             p.y += _vertVel * dt;
-            var floor = Core.Ground.HeightAt(p.x, p.z);
+            var floor = Core.Ground.HeightAt(p);
             if (p.y <= floor)
             {
                 p.y = floor;
@@ -2259,9 +2263,9 @@ namespace Emberline.Enemies
         /// </summary>
         private void StickToGround()
         {
-            if (!Core.Ground.ZoneActive) return;
+            if (!Core.Ground.Active) return;
             var p = transform.position;
-            var floor = Core.Ground.HeightAt(p.x, p.z);
+            var floor = Core.Ground.HeightAt(p);
             if (_vertVel != 0f)
             {
                 if (p.y >= floor) return;

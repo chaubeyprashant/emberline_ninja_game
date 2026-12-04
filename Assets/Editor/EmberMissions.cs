@@ -111,6 +111,160 @@ namespace Emberline.EditorTools
             Debug.Log($"[Emberline] Missions authored: 100 plans ({generated} generated, {100 - generated} bespoke)");
         }
 
+        /// <summary>
+        /// Pilot for the 50-mission campaign: ASHES and RED THREAD as one. Every
+        /// story beat and line is taken from the two built plans; the walking
+        /// stages become a chase, a camp fight and an escape.
+        /// </summary>
+        [MenuItem("Emberline/Build Pilot Mission")]
+        public static void BuildPilot()
+        {
+            var a = P_("S01_Ashes");
+            var b = P_("S02_RedThread");
+            static MissionStage Copy(MissionStage s) => JsonUtility.FromJson<MissionStage>(JsonUtility.ToJson(s));
+            static StoryPropSpec[] Join(params MissionStage[] from)
+            {
+                var all = new System.Collections.Generic.List<StoryPropSpec>();
+                foreach (var s in from) all.AddRange(Copy(s).props);
+                return all.ToArray();
+            }
+
+            var p = P_("P01_Ashes");
+            EditorUtility.CopySerialized(a, p);
+            p.name = "P01_Ashes";
+            p.id = 901;
+            p.debrief = b.debrief;
+            p.nextReason = b.nextReason;
+            p.missionRadius = 80f;
+            p.missionRadiusZ = 80f;
+            p.quietMarkers = true;
+            var dressing = new System.Collections.Generic.List<DressingKind>(a.dressing);
+            foreach (var d in b.dressing) if (!dressing.Contains(d)) dressing.Add(d);
+            p.dressing = dressing.ToArray();
+
+            var house = Copy(a.stages[2]);
+            house.props = Join(a.stages[2], a.stages[3]);
+            var body = Copy(a.stages[5]);
+            body.props = Join(a.stages[5], b.stages[1]);
+
+            var chase = St(StageGoal.Chase, "RUN DOWN THE WATCHER", "SOMEONE WAS WATCHING", duration: 35f,
+                spawn: new[] { A }, checkpoint: true);
+            chase.flee = new[] { new Vector3(6f, 0f, 2f), new Vector3(6f, 0f, -14f),
+                new Vector3(20f, 0f, -30f), new Vector3(32f, 0f, -24f) };
+
+            var post = Copy(b.stages[4]);
+            post.objective = "TAKE THE WATCH POST APART";
+            post.props = Join(b.stages[2], b.stages[4], b.stages[5], b.stages[6]);
+
+            p.stages = new[]
+            {
+                Copy(a.stages[0]),
+                house,
+                Copy(a.stages[4]),
+                body,
+                Copy(b.stages[0]),
+                chase,
+                Copy(b.stages[3]),
+                St(StageGoal.Wave, "HOLD THEIR CAMP", "THEY COME BACK TO THEIR FIRE",
+                    spawn: new[] { B, B, R }, checkpoint: true),
+                post,
+                St(StageGoal.Escape, "GET OUT — THE LANTERNS ANSWERED", "THEY KNOW YOU ARE HERE", duration: 45f,
+                    point: new Vector3(4f, 0f, 30f), spawn: new[] { B, A }, checkpoint: true),
+            };
+            EditorUtility.SetDirty(p);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Pilot] P01_Ashes built: {p.stages.Length} stages");
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+
+        /// <summary>
+        /// New Mission 2 of the 50-mission campaign: THE LANTERNS, THE SILENT
+        /// FOREST and THE TOLL-CAPTAIN as one. Stages are copied from the built
+        /// plans; two cutscenes remain and the rest are spoken over play.
+        /// </summary>
+        [MenuItem("Emberline/Build Mission 2 (Lanterns)")]
+        public static void BuildPilot2()
+        {
+            var a = P_("S03_Lanterns");
+            var b = P_("S04_SilentForest");
+            var c = P_("S05_TollCaptain");
+            static MissionStage Copy(MissionStage s, string talk = "")
+            {
+                var n = JsonUtility.FromJson<MissionStage>(JsonUtility.ToJson(s));
+                n.talkBeat = talk;
+                return n;
+            }
+            static MissionStage Merge(MissionStage into, params MissionStage[] more)
+            {
+                var all = new System.Collections.Generic.List<StoryPropSpec>(into.props);
+                foreach (var s in more) all.AddRange(Copy(s).props);
+                into.props = all.ToArray();
+                return into;
+            }
+            static string Beat(MissionStage s) => s.beatId;
+
+            var p = P_("P02_Lanterns");
+            EditorUtility.CopySerialized(a, p);
+            p.name = "P02_Lanterns";
+            p.id = 902;
+            p.debrief = c.debrief;
+            p.nextReason = c.nextReason;
+            p.missionRadius = 80f;
+            p.missionRadiusZ = 80f;
+            p.quietMarkers = true;
+            p.challenge = MissionChallenge.None;
+            var dressing = new System.Collections.Generic.List<DressingKind>(a.dressing);
+            foreach (var d in b.dressing) if (!dressing.Contains(d)) dressing.Add(d);
+            foreach (var d in c.dressing) if (!dressing.Contains(d)) dressing.Add(d);
+            p.dressing = dressing.ToArray();
+
+            var read = Merge(Copy(a.stages[1]), a.stages[3]);
+            read.objective = "READ THE LANTERNS";
+            var orders = Merge(Copy(a.stages[4]), a.stages[6]);
+            orders.objective = "TAKE THEIR ORDERS";
+            orders.onComplete = StageEvent.AlarmTriggered;
+            var chase = Copy(b.stages[4]);
+            chase.flee = new[] { new Vector3(2f, 0f, 6f), new Vector3(0f, 0f, 8f), new Vector3(-4f, 0f, 30f),
+                new Vector3(-6f, 0f, 52f), new Vector3(2f, 0f, 66f) };
+            var runner = Merge(Copy(b.stages[6], Beat(b.stages[5])), b.stages[1], b.stages[2]);
+            var post = Merge(Copy(c.stages[3], Beat(c.stages[0])), c.stages[1]);
+            post.objective = "SEARCH THE TOLL POST";
+
+            p.stages = new[]
+            {
+                Copy(a.stages[0]),
+                read,
+                Copy(a.stages[5]),
+                orders,
+                Copy(a.stages[7], Beat(a.stages[8])),
+                Copy(b.stages[3], Beat(b.stages[0])),
+                chase,
+                runner,
+                Copy(b.stages[7]),
+                Copy(b.stages[9], Beat(b.stages[8])),
+                Copy(b.stages[10], Beat(b.stages[11])),
+                Copy(c.stages[2]),
+                post,
+                Copy(c.stages[5], Beat(c.stages[4])),
+                Copy(c.stages[7], Beat(c.stages[6])),
+                Copy(c.stages[9], Beat(c.stages[8])),
+                Copy(c.stages[11], Beat(c.stages[10])),
+                Copy(c.stages[12]),
+            };
+            var cut = 0;
+            foreach (var s in p.stages)
+            {
+                if (s.goal == StageGoal.Cinematic) cut++;
+                if (s.talkBeat.Length > 0 && Resources.Load<Story.StoryBeat>("Story/" + s.talkBeat) == null)
+                    Debug.LogError($"[Pilot] missing beat {s.talkBeat}");
+            }
+            EditorUtility.SetDirty(p);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Pilot] P02_Lanterns built: {p.stages.Length} stages, {cut} cutscenes, goals " +
+                      string.Join(",", System.Array.ConvertAll(p.stages, s => s.goal.ToString())));
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+
         private static MissionPlan P_(string file)
         {
             var path = $"Assets/Resources/Missions/{file}.asset";

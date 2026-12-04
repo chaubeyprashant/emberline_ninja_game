@@ -547,12 +547,19 @@ namespace Emberline.Player
         private void UpdateGuard()
         {
             var dt = Time.deltaTime;
+            if (_guardT <= 0f && EmberInput.BlockHeld && _deflectCd <= 0f && State == CombatState.Free
+                && _pendingCleave < 0f && Enter(CombatState.Guard, deflectWindow))
+            {
+                _guardT = deflectWindow;
+                _guardHeld = 0f;
+                _ninja?.PlayOneShot(RigPose.Block, 0.7f);
+            }
             if (_guardT > 0f)
             {
                 _guardT -= dt;
                 _guardHeld += dt;
                 // Held and still within budget: keep the stance alive.
-                if (EmberInput.CleaveHeld && _guardHeld < deflectMaxHold)
+                if ((EmberInput.CleaveHeld || EmberInput.BlockHeld) && _guardHeld < deflectMaxHold)
                     _guardT = Mathf.Max(_guardT, 0.08f);
                 if (_guardT <= 0f)
                 {
@@ -895,6 +902,25 @@ namespace Emberline.Player
         /// crossbow throws a bolt. Driven off the WeaponDef so a new weapon only
         /// has to declare its ammunition.
         /// </summary>
+        private Vector3 SideAim(Vector3 origin)
+        {
+            // In side view the throw finds the nearest enemy ahead, ledges included.
+            if (Core.Session.Mode != Core.LaunchMode.Section) return _motor.Facing;
+            var best = float.MaxValue;
+            var aim = _motor.Facing;
+            foreach (var e in EnemyBrain.Active)
+            {
+                if (e == null || e.Dead) continue;
+                var to = e.transform.position + Vector3.up - origin;
+                var flat = new Vector3(to.x, 0f, to.z);
+                if (flat.magnitude > 16f || Mathf.Abs(to.y) > 7f || Vector3.Dot(flat, _motor.Facing) <= 0f) continue;
+                // An archer on a ledge is what the throw is for.
+                var score = to.magnitude - (e.kind == EnemyKind.Ranged ? 5f : 0f);
+                if (score < best) { best = score; aim = to.normalized; }
+            }
+            return aim;
+        }
+
         private void ThrowSpecial(float damage)
         {
             var origin = transform.position + Vector3.up * 1.3f + _motor.Facing * 0.5f;
@@ -904,7 +930,8 @@ namespace Emberline.Player
                 return;
             }
             var ammo = ThrownPrefabName();
-            Kunai.Spawn(origin, _motor.Facing, damage, this, ammo);
+            var aim = SideAim(origin);
+            Kunai.Spawn(origin, aim, damage, this, ammo);
             if (ammo == "Bolt") FxPools.BoltTrail(origin, _motor.Facing);
         }
 

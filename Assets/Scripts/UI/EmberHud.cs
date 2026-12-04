@@ -19,7 +19,7 @@ namespace Emberline.UI
     /// </summary>
     public class EmberHud : MonoBehaviour
     {
-        private enum Screen { None, Login, MenuRoot, Story, Fight, Bio, Skills, Codex, Briefing, Hud, Result, Weapons, Arms, March, Forge, Chapter, Wallet }
+        private enum Screen { None, Login, MenuRoot, Story, Fight, Bio, Skills, Codex, Briefing, Hud, Result, Weapons, Arms, March, Forge, Chapter, Wallet, Sections }
 
         private GameManager _gm;
         private Health _health;
@@ -56,6 +56,7 @@ namespace Emberline.UI
         private Image _vignette;
         private float _vignetteT;
         private int _waveStamp = -1;
+        private bool _victoryAdTried;
         private RectTransform _bannerSlot;
         private readonly List<(TMP_Text label, AdPlacement placement)> _offerLabels = new();
         private float _offerPoll;
@@ -85,7 +86,8 @@ namespace Emberline.UI
             var point = dir?.ObjectivePoint;
             var cam = Core.SceneRefs.Cam;
             var show = point.HasValue && cam != null && _screen == Screen.Hud
-                       && !GameManager.CinematicActive;
+                       && !GameManager.CinematicActive
+                       && (dir.Plan == null || !dir.Plan.quietMarkers || Missions.StoryProp.Tracking);
 
             if (!show)
             {
@@ -148,13 +150,105 @@ namespace Emberline.UI
 
 
         /// <summary>Speak one line in the player's own voice, mid-mission.</summary>
+        private RectTransform _sidePad, _results;
+        private float _sideDir;
+
+        /// <summary>Side view: left, right and block buttons in place of the stick.</summary>
+        private void UpdateSideControls()
+        {
+            var want = _screen == Screen.Hud && Sections.SideScroll.Mapping && !Sections.SectionRuntime.ShowResults;
+            if (!want)
+            {
+                if (_sidePad != null) { Destroy(_sidePad.gameObject); _sidePad = null; _sideDir = 0f; EmberInput.SetBlockHeld(false); }
+            }
+            else if (_sidePad == null)
+            {
+                _sidePad = UiKit.Group(_screenRoot, "SidePad");
+                var bl = new Vector2(0f, 0f);
+                Plate(_sidePad, "Track", bl, new Vector2(214, 132), new Vector2(334, 150), 0.34f);
+                Hold("left", bl, new Vector2(134, 132), 134, down => _sideDir = down ? -1f : _sideDir < 0f ? 0f : _sideDir);
+                Hold("right", bl, new Vector2(294, 132), 134, down => _sideDir = down ? 1f : _sideDir > 0f ? 0f : _sideDir);
+                Hold("block", new Vector2(1f, 0f), new Vector2(-436, 104), 108, EmberInput.SetBlockHeld);
+            }
+            UpdateResults();
+        }
+
+        private void Hold(string icon, Vector2 anchor, Vector2 pos, float size, System.Action<bool> held)
+        {
+            var img = UiKit.RoundControl(_sidePad, "Hold_" + icon, anchor, pos, size,
+                new Color(UiKit.Glass.r + 0.065f, UiKit.Glass.g + 0.065f, UiKit.Glass.b + 0.07f, 0.7f),
+                UiKit.Rim, icon, 0.12f, out var fx);
+            var trigger = img.gameObject.AddComponent<EventTrigger>();
+            foreach (var (id, on) in new[] { (EventTriggerType.PointerDown, true), (EventTriggerType.PointerUp, false),
+                         (EventTriggerType.PointerExit, false) })
+            {
+                var e = new EventTrigger.Entry { eventID = id };
+                var value = on;
+                e.callback.AddListener(_ => { fx.Hold(value); held(value); });
+                trigger.triggers.Add(e);
+            }
+        }
+
+        private void UpdateResults()
+        {
+            if (!Sections.SectionRuntime.ShowResults || _screen != Screen.Hud)
+            {
+                if (_results != null) { Destroy(_results.gameObject); _results = null; }
+                return;
+            }
+            if (_results != null) return;
+            _results = UiKit.Group(_screenRoot, "Results");
+            UiKit.Img(_results, null, new Color(0f, 0f, 0f, 0.75f)).raycastTarget = true;
+            UiKit.Label(_results, "MISSION COMPLETE", 40, UiKit.Pale, new Vector2(0.5f, 1f), new Vector2(0, -140),
+                new Vector2(900, 52), display: true);
+            var t = Mathf.RoundToInt(Time.timeSinceLevelLoad);
+            UiKit.Label(_results, $"{t / 60}:{t % 60:00}   ·   {_gm.Kills} defeated   ·   keepsakes {Sections.SectionRuntime.Collected}/{Sections.SectionRuntime.Collectibles}   ·   falls {Sections.SectionRuntime.Respawns}",
+                18, UiKit.Dim, new Vector2(0.5f, 0.5f), new Vector2(0, 76), new Vector2(1000, 30));
+            UiKit.Label(_results, _combat != null ? $"best chain {_combat.MaxCombo}   ·   deflects {_combat.Deflects}" : "",
+                15, UiKit.Dim, new Vector2(0.5f, 0.5f), new Vector2(0, 46), new Vector2(1000, 24));
+            UiKit.Paragraph(_results, Sections.SectionRuntime.Report, 17, UiKit.EmberBright, new Vector2(0.5f, 0.5f),
+                new Vector2(0, 20), new Vector2(1000, 130));
+            var story = Sections.SectionRuntime.StoryIndex;
+            var next = Sections.SectionRuntime.Current.id + 1;
+            var more = story >= 0 ? story + 1 < Session.Story.Length : next <= 8;
+            if (more)
+                UiKit.MakeButton(_results, story >= 0 ? "NEXT MISSION" : "NEXT LEVEL", new Vector2(0.5f, 0f),
+                    new Vector2(-150, 130), new Vector2(260, 60),
+                    () => { if (story >= 0) _gm.LaunchStory(story + 1); else _gm.LaunchSection(next); }, 20, primary: true);
+            UiKit.MakeButton(_results, "MENU", new Vector2(0.5f, 0f), new Vector2(more ? 150 : 0, 130), new Vector2(260, 60),
+                () => _gm.OpenMenu(), 20);
+            if (story >= 0) StartCoroutine(WhenAdReady(() => { }, true));
+        }
+
+        private TMP_Text _subtitle;
+        private float _subtitleUntil;
+
+        /// <summary>A line spoken over play: bottom centre, takes no touches, clears itself.</summary>
+        public void Subtitle(string speaker, string text, float seconds)
+        {
+            if (_subtitle == null)
+            {
+                _subtitle = UiKit.Label(_root, "", 20, UiKit.Pale, new Vector2(0.5f, 0f),
+                    new Vector2(0, 205), new Vector2(620, 60));
+                _subtitle.raycastTarget = false;
+            }
+            _subtitle.text = UiKit.Clean(string.IsNullOrEmpty(speaker) ? text : speaker + ":  " + text);
+            _subtitleUntil = Time.time + seconds;
+        }
+
         public void SayLine(string speaker, string text)
         {
             if (_screenRoot == null || string.IsNullOrEmpty(text)) return;
             var line = string.IsNullOrEmpty(speaker) ? text : speaker + "|" + text;
             DialogueBox.Show(_screenRoot, new[] { line });
         }
-        private Image _surgeGlow;
+        private Image _surgeGlow, _surgeCharge, _hpTrail, _vitalsEdge, _comboBurst, _objectiveLine, _objectiveFlash;
+        private TMP_Text _hpValue, _lowHealth, _modeLabel, _objectiveKicker;
+        private RectTransform _objectivePanel;
+        private CanvasGroup _objectiveGroup, _stickGroup, _stickKnobGroup;
+        private string _objectiveShown, _challengeShown;
+        private float _objectiveT;
+        private int _hpShown;
         private CanvasGroup _bannerGroup, _comboGroup;
         private readonly List<Image> _gateIcons = new();
         private RectTransform _bossBar;
@@ -297,6 +391,8 @@ namespace Emberline.UI
             HideForCinematic();
             DrawObjectiveIndicator();
             UpdateAdUi();
+            if (_screenRoot != null) UpdateSideControls();
+            if (_subtitle != null) _subtitle.enabled = _screen == Screen.Hud && Time.time < _subtitleUntil;
 
             if (_gm == null) return;
             ReadStick();
@@ -339,6 +435,7 @@ namespace Emberline.UI
             _bannerSlot = null;
             _offerLabels.Clear();
             PreloadAds(s);
+            if (s is Screen.Hud or Screen.Briefing or Screen.MenuRoot) _victoryAdTried = false;
             if (_screenRoot != null)
             {
                 if (Application.isPlaying) Destroy(_screenRoot.gameObject);
@@ -371,8 +468,9 @@ namespace Emberline.UI
                 case Screen.March: BuildMarchBriefing(); break;
                 case Screen.Forge: BuildForge(); break;
                 case Screen.Wallet: BuildWallet(); break;
+                case Screen.Sections: BuildSections(); break;
                 case Screen.Briefing: BuildBriefing(); break;
-                case Screen.Hud: BuildHud(); break;
+                case Screen.Hud: BuildHud(); AddTrackButton(); break;
                 case Screen.Result: BuildResult(); break;
             }
             if (s != Screen.Hud) UiKit.Enter(_screenRoot);
@@ -511,6 +609,11 @@ namespace Emberline.UI
                 var cy = gridY - (i / 3) * (cardH + gap);
                 ModeCard(i + 1, label, sub, new Vector2(cx, cy), new Vector2(cardW, cardH), go);
             }
+
+            // Test builds only: the gameplay sections under construction.
+            if (Debug.isDebugBuild)
+                UiKit.MakeButton(_screenRoot, "SECTIONS (TEST)", new Vector2(0, 0), new Vector2(240, 150),
+                    new Vector2(260, 52), () => SetScreen(Screen.Sections), 15);
 
             // Above the cards: where coins go (the store) and where they come from.
             UiKit.MakeButton(_screenRoot, "STORE  ·  UPGRADE WITH YOUR COINS", new Vector2(0, 1),
@@ -1773,6 +1876,17 @@ namespace Emberline.UI
                 () => PerfGovernor.GameplayFps = 60);
 
             var inPlay = _gm != null && _gm.State == GameManager.Phase.Playing;
+            if (inPlay && SystemInfo.supportsGyroscope && _gm.ModeNow != LaunchMode.Section)
+            {
+                TMP_Text gyroText = null;
+                var gyro = UiKit.MakeButton(panel, EmberInput.GyroOn ? "GYRO CAMERA   ON" : "GYRO CAMERA   OFF",
+                    new Vector2(0.5f, 0.5f), new Vector2(0, -172), new Vector2(320, 52), () =>
+                    {
+                        EmberInput.GyroOn = !EmberInput.GyroOn;
+                        gyroText.text = EmberInput.GyroOn ? "GYRO CAMERA   ON" : "GYRO CAMERA   OFF";
+                    }, 16);
+                gyroText = gyro.GetComponentInChildren<TMP_Text>();
+            }
             diffLabel = UiKit.Label(panel, "", 20,
                 inPlay ? UiKit.Dim : UiKit.Pale, new Vector2(0.5f, 0.5f),
                 new Vector2(0, -38), new Vector2(300, 30));
@@ -1994,102 +2108,179 @@ namespace Emberline.UI
 
         private void BuildHud()
         {
-            // Health + Sen, top-left.
-            _hpLabel = UiKit.Label(_screenRoot, "LIFE", 10, UiKit.Faint, new Vector2(0, 1),
-                new Vector2(64, -26), new Vector2(100, 16), align: TextAnchor.MiddleLeft);
-            _hpLabel.characterSpacing = 4f;
-            _hpFill = UiKit.MakeBar(_screenRoot, new Vector2(0, 1), new Vector2(174, -50),
-                new Vector2(300, 18), UiKit.Blood, new Vector2(0.5f, 0.5f));
-            _senFill = UiKit.MakeBar(_screenRoot, new Vector2(0, 1), new Vector2(159, -76),
-                new Vector2(270, 12), UiKit.Sen, new Vector2(0.5f, 0.5f));
-            for (var i = 0; i < SenGates.TotalGates; i++)
-            {
-                var g = UiKit.Rect(_screenRoot, "gate", new Vector2(0, 1),
-                    new Vector2(84 + i * 30, -100), new Vector2(17, 17));
-                g.localRotation = Quaternion.Euler(0, 0, 45);
-                _gateIcons.Add(UiKit.Img(g, null, UiKit.Pale));
-            }
-
-            // Wave / time, top-right.
-            _waveLabel = UiKit.Label(_screenRoot, "", 12, UiKit.Dim, new Vector2(1, 1),
-                new Vector2(-160, -28), new Vector2(300, 18), align: TextAnchor.MiddleRight);
-            _waveLabel.characterSpacing = 3f;
-
-            // Pause. The settings overlay is the pause menu, but it was only
-            // reachable from the main menu — so during a mission there was no way
-            // to stop the game at all. Small and top-left of the clock, where it
-            // cannot be hit by accident while the thumbs are on the controls.
-            UiKit.MakeButton(_screenRoot, "II", new Vector2(1, 1),
-                new Vector2(-330, -34), new Vector2(64, 56), ToggleSettings, 20);
-
-            // Gyro camera toggle, under the clock (devices with a gyroscope only).
-            if (SystemInfo.supportsGyroscope)
-            {
-                TMP_Text gyroText = null;
-                var gyroBtn = UiKit.MakeButton(_screenRoot,
-                    EmberInput.GyroOn ? "GYRO ON" : "GYRO OFF", new Vector2(1, 1),
-                    new Vector2(-76, -74), new Vector2(118, 56), () =>
-                    {
-                        EmberInput.GyroOn = !EmberInput.GyroOn;
-                        if (gyroText != null)
-                            gyroText.text = EmberInput.GyroOn ? "GYRO ON" : "GYRO OFF";
-                    }, 14);
-                gyroText = gyroBtn.GetComponentInChildren<TMP_Text>();
-            }
-
-            // Combo, upper-center-right.
-            var comboRt = UiKit.Rect(_screenRoot, "Combo", new Vector2(0.5f, 1f),
-                new Vector2(310, -78), new Vector2(300, 60));
-            _comboGroup = comboRt.gameObject.AddComponent<CanvasGroup>();
-            // Small and quiet: a thread count is a readout, not a headline.
-            _comboText = UiKit.Label(comboRt, "", 15, UiKit.EmberBright, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(300, 60));
-            _comboText.characterSpacing = 3f;
-
-            // Boss bar, top-center.
-            _bossBar = UiKit.Rect(_screenRoot, "BossBar", new Vector2(0.5f, 1f),
-                new Vector2(0, -46), new Vector2(560, 46));
-            _bossLabel = UiKit.Label(_bossBar, "", 12, UiKit.Pale, new Vector2(0.5f, 1f),
-                new Vector2(0, -8), new Vector2(560, 18));
-            _bossLabel.characterSpacing = 4f;
-            _bossFill = UiKit.MakeBar(_bossBar, new Vector2(0.5f, 0f), new Vector2(0, 8),
-                new Vector2(520, 14), UiKit.Ember);
-            _bossBar.gameObject.SetActive(false);
-
-            // Objective + banner.
-            _objectiveText = UiKit.Label(_screenRoot, "", 12, UiKit.EmberBright,
-                new Vector2(0, 1), new Vector2(300, -130), new Vector2(560, 34), align: TextAnchor.UpperLeft);
-            _objectiveText.characterSpacing = 3f;
-            _objectiveText.lineSpacing = 12f; // room for the optional condition under it
-            var bannerRt = UiKit.Rect(_screenRoot, "Banner", new Vector2(0.5f, 1f),
-                new Vector2(0, -150), new Vector2(900, 64));
-            _bannerGroup = bannerRt.gameObject.AddComponent<CanvasGroup>();
-            _bannerText = UiKit.Label(bannerRt, "", 32, UiKit.Pale, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(900, 64), display: true);
-            _hintText = UiKit.Label(_screenRoot, "", 13, UiKit.EmberBright, new Vector2(0.5f, 0f),
-                new Vector2(0, 230), new Vector2(900, 20));
-            _hintText.characterSpacing = 3f;
-
-            // Damage vignette — sits above the world, below the controls.
+            // Damage vignette first: above the world, under every readout and control.
             var vig = UiKit.Group(_screenRoot, "HurtVignette");
             _vignette = UiKit.Img(vig, UiKit.Vignette, new Color(0.9f, 0.12f, 0.1f, 0f));
             _vignette.raycastTarget = false;
-
-            // Enemy marker layer (under buttons).
+            // Enemy marker layer (under panels and buttons).
             _markerLayer = UiKit.Group(_screenRoot, "Markers");
 
-            // Virtual stick visuals.
-            _stickBase = UiKit.Rect(_screenRoot, "StickBase", new Vector2(0, 0),
-                new Vector2(-500, -500), new Vector2(150, 150));
-            UiKit.Img(_stickBase, UiKit.ButtonRound, new Color(1, 1, 1, 0.10f));
-            _stickKnob = UiKit.Rect(_screenRoot, "StickKnob", new Vector2(0, 0),
-                new Vector2(-500, -500), new Vector2(64, 64));
-            UiKit.Img(_stickKnob, UiKit.ButtonRound, new Color(1, 1, 1, 0.35f));
-            _stickBase.gameObject.SetActive(false);
-            _stickKnob.gameObject.SetActive(false);
+            BuildVitals();
+            BuildObjectivePanel();
+            BuildClock();
+            BuildComboCounter();
 
+            // Boss bar, under the objective.
+            _bossBar = UiKit.Rect(_screenRoot, "BossBar", new Vector2(0.5f, 1f),
+                new Vector2(0, -122), new Vector2(540, 44));
+            _bossLabel = UiKit.Label(_bossBar, "", 11, UiKit.Pale, new Vector2(0.5f, 1f),
+                new Vector2(0, -9), new Vector2(520, 18));
+            _bossLabel.characterSpacing = 6f;
+            Plate(_bossBar, "Track", new Vector2(0.5f, 0f), new Vector2(0, 9), new Vector2(526, 18), 0.8f);
+            _bossFill = FillBar(_bossBar, new Vector2(0.5f, 0f), new Vector2(0, 9), new Vector2(520, 12), UiKit.Ember);
+            _bossBar.gameObject.SetActive(false);
+
+            var bannerRt = UiKit.Rect(_screenRoot, "Banner", new Vector2(0.5f, 1f),
+                new Vector2(0, -196), new Vector2(760, 60));
+            _bannerGroup = bannerRt.gameObject.AddComponent<CanvasGroup>();
+            _bannerText = UiKit.Label(bannerRt, "", 30, UiKit.Pale, new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(760, 60), display: true);
+            _bannerGroup.alpha = 0f;
+            _hintText = UiKit.Label(_screenRoot, "", 12, UiKit.EmberBright, new Vector2(0.5f, 0f),
+                new Vector2(0, 258), new Vector2(520, 20));
+            _hintText.characterSpacing = 3f;
+
+            BuildStick();
             BuildCombatButtons();
         }
+
+        private static Image Plate(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size,
+            float alpha, Vector2? pivot = null)
+        {
+            var rt = UiKit.Rect(parent, name, anchor, pos, size, pivot);
+            var img = UiKit.Img(rt, UiKit.Plate, new Color(UiKit.Glass.r, UiKit.Glass.g, UiKit.Glass.b, alpha), true);
+            img.pixelsPerUnitMultiplier = 1.2f;
+            return img;
+        }
+
+        private static Image FillBar(Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, Color color,
+            Vector2? pivot = null)
+        {
+            var fill = UiKit.Img(UiKit.Rect(parent, "Fill", anchor, pos, size, pivot), UiKit.Sheen, color);
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            return fill;
+        }
+
+        private static Image Line(Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, Color color,
+            Vector2? pivot = null) =>
+            UiKit.Img(UiKit.Rect(parent, "Line", anchor, pos, size, pivot), UiKit.White, color);
+
+        /// <summary>Top left: health with a damage trail, Sen with the Surge cost marked, and the Gates.</summary>
+        private void BuildVitals()
+        {
+            var tl = new Vector2(0, 1);
+            var panel = Plate(_screenRoot, "Vitals", tl, new Vector2(18, -14), new Vector2(372, 106), 0.66f, tl).rectTransform;
+            _vitalsEdge = Line(panel, new Vector2(0, 0.5f), new Vector2(3, 0), new Vector2(3, 84), UiKit.Ember);
+
+            _hpLabel = UiKit.Label(panel, "HEALTH", 10, UiKit.Pale, tl, new Vector2(18, -18),
+                new Vector2(160, 18), align: TextAnchor.MiddleLeft);
+            _hpLabel.characterSpacing = 5f;
+            _hpValue = UiKit.Label(panel, "", 12, UiKit.Pale, tl, new Vector2(356, -18),
+                new Vector2(150, 18), align: TextAnchor.MiddleRight);
+            Line(panel, tl, new Vector2(18, -39), new Vector2(338, 18), new Color(0, 0, 0, 0.6f), new Vector2(0, 0.5f));
+            _hpTrail = FillBar(panel, tl, new Vector2(19, -39), new Vector2(336, 16),
+                new Color(1f, 0.86f, 0.62f, 0.9f), new Vector2(0, 0.5f));
+            _hpFill = FillBar(panel, tl, new Vector2(19, -39), new Vector2(336, 16), UiKit.Blood, new Vector2(0, 0.5f));
+            for (var i = 1; i < 4; i++)
+                Line(panel, tl, new Vector2(19 + i * 84, -39), new Vector2(2, 16), new Color(0, 0, 0, 0.35f));
+
+            Line(panel, tl, new Vector2(18, -60), new Vector2(278, 11), new Color(0, 0, 0, 0.6f), new Vector2(0, 0.5f));
+            _senFill = FillBar(panel, tl, new Vector2(19, -60), new Vector2(276, 9), UiKit.Sen, new Vector2(0, 0.5f));
+            Line(panel, tl, new Vector2(19 + 276 * SenGates.SurgeCost / 100f, -60), new Vector2(2, 13),
+                new Color(1, 1, 1, 0.7f));
+            var sen = UiKit.Label(panel, "SEN", 9, UiKit.Sen, tl, new Vector2(356, -60),
+                new Vector2(52, 16), align: TextAnchor.MiddleRight);
+            sen.characterSpacing = 4f;
+
+            var gates = UiKit.Label(panel, "GATES", 9, UiKit.Dim, tl, new Vector2(18, -86),
+                new Vector2(70, 16), align: TextAnchor.MiddleLeft);
+            gates.characterSpacing = 4f;
+            for (var i = 0; i < SenGates.TotalGates; i++)
+            {
+                var g = UiKit.Rect(panel, "gate", tl, new Vector2(100 + i * 24, -86), new Vector2(11, 11));
+                g.localRotation = Quaternion.Euler(0, 0, 45);
+                _gateIcons.Add(UiKit.Img(g, UiKit.White, UiKit.Pale));
+            }
+
+            _lowHealth = UiKit.Label(_screenRoot, "LOW HEALTH", 11, UiKit.Blood, tl, new Vector2(26, -134),
+                new Vector2(220, 18), align: TextAnchor.MiddleLeft);
+            _lowHealth.characterSpacing = 6f;
+            _lowHealth.enabled = false;
+            _hpShown = -1;
+        }
+
+        /// <summary>Top centre: the objective, which slides and sweeps in whenever it changes.</summary>
+        private void BuildObjectivePanel()
+        {
+            var top = new Vector2(0.5f, 1f);
+            var panel = Plate(_screenRoot, "Objective", top, new Vector2(0, -14), new Vector2(450, 72), 0.62f, top).rectTransform;
+            _objectivePanel = panel;
+            _objectiveGroup = panel.gameObject.AddComponent<CanvasGroup>();
+            _objectiveKicker = UiKit.Label(panel, "OBJECTIVE", 9, UiKit.Ember, top, new Vector2(0, -14),
+                new Vector2(300, 16));
+            _objectiveKicker.characterSpacing = 8f;
+            _objectiveText = UiKit.Label(panel, "", 13, UiKit.Pale, top, new Vector2(0, -45),
+                new Vector2(420, 40));
+            _objectiveText.characterSpacing = 3f;
+            _objectiveFlash = UiKit.Img(UiKit.Stretch(panel, "Flash", Vector2.zero, Vector2.one),
+                UiKit.Plate, new Color(UiKit.Ember.r, UiKit.Ember.g, UiKit.Ember.b, 0f), true);
+            _objectiveLine = Line(panel, new Vector2(0.5f, 0f), new Vector2(0, 1), new Vector2(410, 2), UiKit.Ember);
+            _objectiveShown = null;
+            _objectiveGroup.alpha = 0f;
+        }
+
+        /// <summary>Top right: clock, one quiet line of mode information, and pause.</summary>
+        private void BuildClock()
+        {
+            var tr = new Vector2(1, 1);
+            Plate(_screenRoot, "Clock", tr, new Vector2(-156, -44), new Vector2(122, 50), 0.62f);
+            _waveLabel = UiKit.Label(_screenRoot, "", 17, UiKit.Pale, tr, new Vector2(-156, -44), new Vector2(110, 28));
+            _waveLabel.characterSpacing = 4f;
+            _modeLabel = UiKit.Label(_screenRoot, "", 10, UiKit.Dim, tr, new Vector2(-22, -84),
+                new Vector2(280, 18), align: TextAnchor.MiddleRight);
+            _modeLabel.characterSpacing = 3f;
+
+            // Pause. The settings overlay is the pause menu (gyro lives there too).
+            var pause = UiKit.RoundControl(_screenRoot, "Pause", tr, new Vector2(-52, -44), 62,
+                new Color(UiKit.Glass.r, UiKit.Glass.g, UiKit.Glass.b, 0.75f), UiKit.Rim, "pause", 0.08f, out var fx);
+            var button = pause.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => { Sfx3D.Ui(); fx.Press(); ToggleSettings(); });
+        }
+
+        private void BuildComboCounter()
+        {
+            var comboRt = UiKit.Rect(_screenRoot, "Combo", new Vector2(1f, 1f),
+                new Vector2(-132, -214), new Vector2(200, 110));
+            _comboGroup = comboRt.gameObject.AddComponent<CanvasGroup>();
+            _comboGroup.alpha = 0f;
+            _comboBurst = UiKit.Img(UiKit.Rect(comboRt, "Burst", new Vector2(0.5f, 0.5f), new Vector2(0, 14),
+                new Vector2(112, 112)), UiKit.Glow, new Color(UiKit.Ember.r, UiKit.Ember.g, UiKit.Ember.b, 0f));
+            _comboText = UiKit.Label(comboRt, "", 38, UiKit.EmberBright, new Vector2(0.5f, 0.5f),
+                new Vector2(0, 14), new Vector2(180, 58), display: true);
+            var word = UiKit.Label(comboRt, "THREAD", 10, UiKit.Pale, new Vector2(0.5f, 0.5f),
+                new Vector2(0, -28), new Vector2(160, 18));
+            word.characterSpacing = 8f;
+            Line(comboRt, new Vector2(0.5f, 0.5f), new Vector2(0, -42), new Vector2(72, 2), UiKit.Ember);
+        }
+
+        /// <summary>The floating stick, shown faintly at rest so the control is discoverable.</summary>
+        private void BuildStick()
+        {
+            _stickBase = UiKit.Rect(_screenRoot, "StickBase", Vector2.zero, StickHome, new Vector2(176, 176));
+            _stickGroup = _stickBase.gameObject.AddComponent<CanvasGroup>();
+            UiKit.Img(_stickBase, UiKit.Disc, new Color(UiKit.Glass.r, UiKit.Glass.g, UiKit.Glass.b, 0.45f));
+            UiKit.Img(UiKit.Rect(_stickBase, "Ring", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(176, 176)),
+                UiKit.Ring, new Color(UiKit.Rim.r, UiKit.Rim.g, UiKit.Rim.b, 0.7f));
+            _stickKnob = UiKit.Rect(_screenRoot, "StickKnob", Vector2.zero, StickHome, new Vector2(76, 76));
+            _stickKnobGroup = _stickKnob.gameObject.AddComponent<CanvasGroup>();
+            UiKit.Img(_stickKnob, UiKit.Disc, new Color(UiKit.Pale.r, UiKit.Pale.g, UiKit.Pale.b, 0.75f));
+            UiKit.Img(UiKit.Rect(_stickKnob, "Ring", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(76, 76)),
+                UiKit.Ring, Color.white);
+        }
+
+        private static readonly Vector2 StickHome = new(180, 170);
 
         /// <summary>
         /// Glyph for a combat verb, bent by the equipped weapon: the strike and
@@ -2124,29 +2315,21 @@ namespace Emberline.UI
 
         private void BuildCombatButtons()
         {
-            Image CombatButton(string label, Vector2 pos, float size, Color color,
-                System.Action press, System.Action<bool> hold = null)
+            var br = new Vector2(1, 0);
+            Image CombatButton(string label, Vector2 pos, float size, Color face, Color accent,
+                System.Action press, System.Action<bool> hold = null, float rest = 0.14f)
             {
-                var rt = UiKit.Rect(_screenRoot, "Cb_" + label, new Vector2(1, 0), pos,
-                    new Vector2(size, size));
-                var img = UiKit.Img(rt, UiKit.ButtonRound, new Color(color.r, color.g, color.b, 0.55f));
-                img.raycastTarget = true;
-                // Icon glyph rather than a word: it reads at a glance mid-fight and
-                // doesn't crowd the smaller buttons the way five characters did.
-                var iconRt = UiKit.Rect(rt, "Icon", new Vector2(0.5f, 0.5f), Vector2.zero,
-                    Vector2.one * (size * 0.52f));
-                UiKit.Img(iconRt, UiKit.Icon(VerbIcon(label)),
-                    new Color(0.96f, 0.95f, 0.92f, 0.95f));
-                var punch = rt.gameObject.AddComponent<UiKit.ButtonPunch>();
+                var img = UiKit.RoundControl(_screenRoot, "Cb_" + label, br, pos, size, face, accent,
+                    VerbIcon(label), rest, out var fx);
                 // PointerDown (not click) — combat inputs must fire on touch, not release.
-                var trigger = rt.gameObject.AddComponent<EventTrigger>();
+                var trigger = img.gameObject.AddComponent<EventTrigger>();
                 var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
                 entry.callback.AddListener(_ =>
                 {
                     press();
-                    punch.Punch();
+                    if (hold != null) { fx.Hold(true); hold(true); }
+                    else fx.Press();
                     _struckOnce = true;
-                    if (hold != null) hold(true);
                 });
                 trigger.triggers.Add(entry);
                 if (hold != null)
@@ -2155,55 +2338,72 @@ namespace Emberline.UI
                     foreach (var id in new[] { EventTriggerType.PointerUp, EventTriggerType.PointerExit })
                     {
                         var up = new EventTrigger.Entry { eventID = id };
-                        up.callback.AddListener(_ => hold(false));
+                        up.callback.AddListener(_ => { fx.Hold(false); hold(false); });
                         trigger.triggers.Add(up);
                     }
                 }
-                // Cooldown ring overlay (radial fill).
-                var cdRt = UiKit.Rect(rt, "Cd", new Vector2(0.5f, 0.5f), Vector2.zero,
+                // Cooldown sweep (radial fill) over the whole control.
+                var cdRt = UiKit.Rect(img.transform, "Cd", new Vector2(0.5f, 0.5f), Vector2.zero,
                     new Vector2(size, size));
-                var cd = UiKit.Img(cdRt, UiKit.ButtonRound, new Color(0, 0, 0, 0.55f));
+                var cd = UiKit.Img(cdRt, UiKit.Disc, new Color(0.01f, 0.02f, 0.05f, 0.72f));
                 cd.type = Image.Type.Filled;
                 cd.fillMethod = Image.FillMethod.Radial360;
                 cd.fillOrigin = (int)Image.Origin360.Top;
                 cd.fillClockwise = false;
                 cd.fillAmount = 0f;
+                fx.cooldown = cd;
                 return cd;
             }
 
-            CombatButton("STRIKE", new Vector2(-118, 118), 132, UiKit.Sen, EmberInput.PressStrike);
-            _cleaveCd = CombatButton("CLEAVE", new Vector2(-248, 92), 100,
-                new Color(0.24f, 0.42f, 0.49f), EmberInput.PressCleave,
-                hold: EmberInput.SetCleaveHeld); // holding keeps the deflect stance open
+            var steel = new Color(UiKit.Glass.r + 0.065f, UiKit.Glass.g + 0.065f, UiKit.Glass.b + 0.07f, 0.68f);
+            // Primary attack: largest, warm, nearest the thumb. The rest arc around it.
+            CombatButton("STRIKE", new Vector2(-122, 128), 166, new Color(0.62f, 0.2f, 0.11f, 0.86f),
+                UiKit.EmberBright, EmberInput.PressStrike, rest: 0.42f);
+            _cleaveCd = CombatButton("CLEAVE", new Vector2(-290, 100), 114, CleaveFace, UiKit.Ember,
+                EmberInput.PressCleave, hold: EmberInput.SetCleaveHeld); // holding keeps the deflect stance open
             _cleaveImg = _cleaveCd.transform.parent.GetComponent<Image>();
-            _flickerCd = CombatButton("FLICKER", new Vector2(-100, 252), 100,
-                new Color(0.59f, 0.63f, 0.67f), EmberInput.PressFlicker);
-            var surgeCd = CombatButton("SURGE", new Vector2(-232, 216), 88, UiKit.Ember,
+            _flickerCd = CombatButton("FLICKER", new Vector2(-258, 232), 106, steel, UiKit.Rim,
+                EmberInput.PressFlicker);
+            var surgeCd = CombatButton("SURGE", new Vector2(-250, 372), 98, steel, UiKit.Ember,
                 EmberInput.PressSurge);
             _surgeGlow = surgeCd.transform.parent.GetComponent<Image>();
-            _kunaiCd = CombatButton("KUNAI", new Vector2(-348, 156), 88,
-                new Color(0.42f, 0.5f, 0.62f), EmberInput.PressKunai);
-            var jumpCd = CombatButton("JUMP", new Vector2(-196, 336), 88,
-                new Color(0.34f, 0.46f, 0.44f), () =>
-                {
-                    // A shrine, a fire, a signpost in reach: the press is the verb.
-                    var it = Interactable.Current;
-                    if (it != null) { it.Use(); return; }
-                    EmberInput.PressJump();
-                    _jumpedOnce = true;
-                });
+            _surgeCharge = UiKit.Img(UiKit.Rect(_surgeGlow.transform, "Charge", new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(112, 112)), UiKit.Ring, UiKit.EmberBright);
+            _surgeCharge.type = Image.Type.Filled;
+            _surgeCharge.fillMethod = Image.FillMethod.Radial360;
+            _surgeCharge.fillOrigin = (int)Image.Origin360.Top;
+            _kunaiCd = CombatButton("KUNAI", new Vector2(-394, 262), 90, steel, UiKit.Rim,
+                EmberInput.PressKunai);
+            var jumpCd = CombatButton("JUMP", new Vector2(-102, 298), 106, steel, UiKit.Rim, () =>
+            {
+                // A shrine, a fire, a signpost in reach: the press is the verb.
+                var it = Interactable.Current;
+                if (it != null) { it.Use(); return; }
+                EmberInput.PressJump();
+                _jumpedOnce = true;
+            });
             _jumpImg = jumpCd.transform.parent.GetComponent<Image>();
             _jumpIcon = jumpCd.transform.parent.Find("Icon").GetComponent<Image>();
             _jumpKind = Player.TraversalKind.None;
-            _jumpCaption = UiKit.Label(jumpCd.transform.parent, "", 12, UiKit.Pale,
-                new Vector2(0.5f, 0f), new Vector2(0, -14), new Vector2(120, 18));
+            _jumpVerb = "";
+            _jumpCaption = UiKit.Label(jumpCd.transform.parent, "", 11, UiKit.Pale,
+                new Vector2(0.5f, 0f), new Vector2(0, -13), new Vector2(120, 18));
             _jumpCaption.characterSpacing = 2f;
             // Crouch is a hold: press-and-hold to stay low, quiet and hard to see.
-            CombatButton("CROUCH", new Vector2(-452, 232), 84,
-                new Color(0.30f, 0.34f, 0.42f), () => EmberInput.SetCrouchHeld(true),
-                held => EmberInput.SetCrouchHeld(held));
-            CombatButton("TARGET", new Vector2(-352, 292), 76,
-                new Color(0.46f, 0.4f, 0.32f), EmberInput.PressCycleTarget);
+            CombatButton("CROUCH", new Vector2(-520, 204), 82, steel, UiKit.Rim,
+                () => EmberInput.SetCrouchHeld(true), held => EmberInput.SetCrouchHeld(held));
+            CombatButton("TARGET", new Vector2(-366, 368), 74, steel, UiKit.Rim, EmberInput.PressCycleTarget);
+        }
+
+        private static readonly Color CleaveFace = new(0.34f, 0.13f, 0.12f, 0.74f);
+
+        /// <summary>Quiet missions: a button that shows the way for a few seconds.</summary>
+        private void AddTrackButton()
+        {
+            var dir = Missions.MissionDirector.Active;
+            if (dir == null || dir.Plan == null || !dir.Plan.quietMarkers) return;
+            UiKit.MakeButton(_screenRoot, "TRACK", new Vector2(1f, 1f), new Vector2(-92, -128),
+                new Vector2(140, 52), () => Missions.StoryProp.TrackUntil = Time.time + 5f, 15);
         }
 
         private void UpdateHud()
@@ -2211,11 +2411,23 @@ namespace Emberline.UI
             if (_health != null)
             {
                 var frac = _health.Hp / _health.MaxHp;
-                _hpFill.fillAmount = Mathf.Lerp(_hpFill.fillAmount, frac, Time.deltaTime * 10f);
-                // Low-HP ember pulse.
-                _hpFill.color = frac < 0.3f
-                    ? Color.Lerp(UiKit.Blood, UiKit.EmberBright, Mathf.PingPong(Time.time * 2.4f, 1f))
-                    : UiKit.Blood;
+                _hpFill.fillAmount = Mathf.Lerp(_hpFill.fillAmount, frac, Time.deltaTime * 14f);
+                // The pale trail lags behind, so the size of a hit can be read.
+                _hpTrail.fillAmount = _hpTrail.fillAmount < _hpFill.fillAmount
+                    ? _hpFill.fillAmount
+                    : Mathf.MoveTowards(_hpTrail.fillAmount, _hpFill.fillAmount, Time.deltaTime * 0.35f);
+                var low = !_health.Dead && frac < 0.3f;
+                var beat = Mathf.PingPong(Time.time * 2.4f, 1f);
+                _hpFill.color = low ? Color.Lerp(UiKit.Blood, UiKit.EmberBright, beat) : UiKit.Blood;
+                _vitalsEdge.color = low ? Color.Lerp(UiKit.Blood, Color.white, beat * 0.35f) : UiKit.Ember;
+                _lowHealth.enabled = low;
+                if (low) _lowHealth.alpha = 0.45f + 0.55f * beat;
+                var hp = Mathf.CeilToInt(Mathf.Max(0f, _health.Hp));
+                if (hp != _hpShown)
+                {
+                    _hpShown = hp;
+                    _hpValue.text = $"{hp} / {Mathf.CeilToInt(_health.MaxHp)}";
+                }
             }
             if (_gates != null)
             {
@@ -2223,12 +2435,13 @@ namespace Emberline.UI
                 for (var i = 0; i < _gateIcons.Count; i++)
                 {
                     var cracked = i >= SenGates.TotalGates - _gates.CrackedGates;
-                    _gateIcons[i].color = cracked ? UiKit.Ember : new Color(0.9f, 0.89f, 0.86f, 0.85f);
+                    _gateIcons[i].color = cracked ? UiKit.Ember : UiKit.Pale;
                 }
-                _surgeGlow.color = _gates.Sen >= SenGates.SurgeCost
-                    ? new Color(UiKit.Ember.r, UiKit.Ember.g, UiKit.Ember.b,
-                        0.65f + Mathf.PingPong(Time.time * 0.8f, 0.3f))
-                    : new Color(UiKit.Ember.r, UiKit.Ember.g, UiKit.Ember.b, 0.18f);
+                var ready = _gates.Sen >= SenGates.SurgeCost;
+                _surgeCharge.fillAmount = Mathf.Clamp01(_gates.Sen / SenGates.SurgeCost);
+                _surgeGlow.color = ready
+                    ? new Color(0.68f, 0.27f, 0.1f, 0.74f + Mathf.PingPong(Time.time * 0.6f, 0.2f))
+                    : new Color(UiKit.Glass.r, UiKit.Glass.g, UiKit.Glass.b, 0.6f);
             }
 
             if (_combat != null)
@@ -2239,8 +2452,8 @@ namespace Emberline.UI
                 // while deflecting, dims while the stance is recharging.
                 if (_cleaveImg != null)
                     _cleaveImg.color = _combat.Deflecting
-                        ? new Color(0.75f, 0.9f, 1f, 0.9f)
-                        : new Color(0.24f, 0.42f, 0.49f, _combat.DeflectCd01 > 0f ? 0.35f : 0.55f);
+                        ? new Color(0.86f, 0.82f, 0.72f, 0.92f)
+                        : new Color(CleaveFace.r, CleaveFace.g, CleaveFace.b, _combat.DeflectCd01 > 0f ? 0.45f : CleaveFace.a);
             }
             if (_motor != null)
             {
@@ -2262,8 +2475,8 @@ namespace Emberline.UI
                         _ => "jump",
                     });
                     var live = interact || kind != Player.TraversalKind.None;
-                    var c = live ? UiKit.Ember : new Color(0.34f, 0.46f, 0.44f);
-                    _jumpImg.color = new Color(c.r, c.g, c.b, live ? 0.8f : 0.55f);
+                    _jumpImg.color = live ? new Color(0.68f, 0.3f, 0.12f, 0.86f)
+                        : new Color(UiKit.Glass.r + 0.065f, UiKit.Glass.g + 0.065f, UiKit.Glass.b + 0.07f, 0.68f);
                     if (_jumpCaption != null)
                         _jumpCaption.text = interact ? verb : kind switch
                         {
@@ -2294,23 +2507,24 @@ namespace Emberline.UI
         private void RebuildWaveLabel(int t, int stamp)
         {
             _waveStamp = stamp;
-            _waveLabel.text = _gm.ModeNow switch
+            _waveLabel.text = $"{t / 60}:{t % 60:00}";
+            _modeLabel.text = _gm.ModeNow switch
             {
                 // The march reads score-first: it is the number the run is played
                 // for, and distance alone stopped describing a run once encounters
                 // replaced the old distance-scaled packs.
                 LaunchMode.Endless =>
                     $"{Endless.RunStats.Score} PTS   DEPTH {Endless.RunStats.Depth}"
-                    + $"   {t / 60}:{t % 60:00}"
                     + (_gm.Run != null ? $"   {_gm.Run.RegionName}" : "")
                     + (Endless.RunStats.CurrentCombo >= 5
                         ? $"   ×{Endless.RunStats.CurrentCombo}" : ""),
-                LaunchMode.Duel => $"DUEL   {t / 60}:{t % 60:00}",
+                LaunchMode.Duel => "DUEL",
+                // Side levels have no waves: just the clock.
+                LaunchMode.Section => "",
                 // A staged mission has stages, not waves; showing "WAVE 1/2" over
                 // a four-beat plan described something that was not happening.
-                _ when _gm.StageProgress.Length > 0 =>
-                    $"STAGE {_gm.StageProgress}   {t / 60}:{t % 60:00}",
-                _ => $"WAVE {Mathf.Max(1, _gm.WaveIndex + 1)}/{_gm.WaveCount}   {t / 60}:{t % 60:00}",
+                _ when _gm.StageProgress.Length > 0 => $"STAGE {_gm.StageProgress}",
+                _ => $"WAVE {Mathf.Max(1, _gm.WaveIndex + 1)}/{_gm.WaveCount}",
             };
         }
 
@@ -2340,16 +2554,44 @@ namespace Emberline.UI
         {
             var combo = _combat != null ? _combat.Combo : 0;
             if (combo > _lastCombo) _comboPop = 1f;
+            if (combo > 1 && combo != _lastCombo) _comboText.text = combo.ToString();
             _lastCombo = combo;
             _comboPop = Mathf.Max(0, _comboPop - Time.deltaTime * 4f);
-            if (combo > 1)
+            _comboGroup.alpha = Mathf.MoveTowards(_comboGroup.alpha, combo > 1 ? 1f : 0f,
+                Time.deltaTime * (combo > 1 ? 6f : 3f));
+            if (_comboGroup.alpha <= 0f) return;
+            // Each hit punches the number and throws a short burst behind it.
+            _comboText.transform.localScale = Vector3.one * (1f + _comboPop * 0.32f);
+            _comboBurst.color = new Color(UiKit.Ember.r, UiKit.Ember.g, UiKit.Ember.b, _comboPop * 0.8f);
+            _comboBurst.transform.localScale = Vector3.one * (1.5f - _comboPop * 0.7f);
+        }
+
+        /// <summary>Show the objective; a change slides it down, sweeps the rule and flashes.</summary>
+        private void UpdateObjectivePanel()
+        {
+            var objective = _gm.Objective ?? "";
+            var challenge = _gm.ChallengeLine ?? "";
+            if (_objectiveShown == null || objective != _objectiveShown || challenge != _challengeShown)
             {
-                _comboText.text = $"{combo} THREAD";
-                _comboGroup.alpha = Mathf.Min(1f, _comboGroup.alpha + Time.deltaTime * 6f);
-                var scale = 1f + _comboPop * 0.12f;
-                _comboText.transform.localScale = Vector3.one * scale;
+                if (objective != _objectiveShown) _objectiveT = 0f;
+                _objectiveShown = objective;
+                _challengeShown = challenge;
+                // The optional condition rides under the objective: it is a promise
+                // the player is keeping, so it has to be visible while it can still
+                // be broken, not revealed on the results screen.
+                _objectiveText.text = UiKit.Clean(challenge.Length == 0
+                    ? objective : $"{objective}\n<size=70%>{challenge}</size>");
             }
-            else _comboGroup.alpha = Mathf.Max(0f, _comboGroup.alpha - Time.deltaTime * 3f);
+            if (objective.Length == 0) { _objectiveGroup.alpha = 0f; return; }
+            if (_objectiveT >= 3f) return;
+            _objectiveT += Time.unscaledDeltaTime;
+            var k = Mathf.SmoothStep(0f, 1f, _objectiveT / 0.35f);
+            _objectiveGroup.alpha = k;
+            _objectivePanel.anchoredPosition = new Vector2(0f, -14f + (1f - k) * 22f);
+            _objectiveLine.rectTransform.sizeDelta = new Vector2(410f * Mathf.SmoothStep(0f, 1f, _objectiveT / 0.7f), 2f);
+            _objectiveFlash.color = new Color(UiKit.Ember.r, UiKit.Ember.g, UiKit.Ember.b,
+                Mathf.Clamp01(1f - _objectiveT / 0.9f) * 0.28f);
+            _objectiveKicker.text = _objectiveT < 2.4f ? "NEW OBJECTIVE" : "OBJECTIVE";
         }
 
         private void UpdateBossBar()
@@ -2397,13 +2639,7 @@ namespace Emberline.UI
 
         private void UpdateBannerObjective()
         {
-            // The optional condition rides under the objective: it is a promise
-            // the player is keeping, so it has to be visible while it can still
-            // be broken, not revealed on the results screen.
-            var challenge = _gm.ChallengeLine;
-            _objectiveText.text = UiKit.Clean(string.IsNullOrEmpty(challenge)
-                ? _gm.Objective
-                : $"{_gm.Objective}\n<size=70%>{challenge}</size>");
+            UpdateObjectivePanel();
             if (_gm.BannerTimer > 0)
             {
                 _bannerText.text = UiKit.Clean(_gm.Banner);
@@ -2567,6 +2803,15 @@ namespace Emberline.UI
                 return;
             }
 
+            if (Sections.SideScroll.Mapping)
+            {
+                // The arrows drive; a shade under full deflection runs without tripping sprint.
+                _stickFinger = -1;
+                EmberInput.TouchMove = new Vector2(_sideDir * 0.92f, 0f);
+                EmberInput.TouchActive = _sideDir != 0f;
+                return;
+            }
+
             EmberInput.TouchActive = _stickFinger >= 0;
             foreach (var t in Input.touches)
             {
@@ -2634,13 +2879,24 @@ namespace Emberline.UI
 
         private void UpdateStickVisual()
         {
+            var shown = !Sections.SideScroll.Mapping; // the arrows replace it in side view
+            _stickBase.gameObject.SetActive(shown);
+            _stickKnob.gameObject.SetActive(shown);
+            if (!shown) return;
             var active = _stickFinger >= 0;
-            _stickBase.gameObject.SetActive(active);
-            _stickKnob.gameObject.SetActive(active);
-            if (!active) return;
+            _stickGroup.alpha = active ? 1f : 0.42f;
+            _stickKnobGroup.alpha = active ? 1f : 0.5f;
+            if (!active)
+            {
+                _stickBase.anchoredPosition = StickHome;
+                _stickKnob.anchoredPosition = StickHome;
+                return;
+            }
             var scale = 1f / _canvas.scaleFactor;
-            var o = _stickOrigin * scale;
-            var p = o + Vector2.ClampMagnitude(_stickPos * scale - o, 62);
+            // Touches are in screen pixels; the stick lives inside the safe area.
+            var inset = UnityEngine.Screen.safeArea.position;
+            var o = (_stickOrigin - inset) * scale;
+            var p = o + Vector2.ClampMagnitude((_stickPos - inset) * scale - o, 62);
             _stickBase.anchoredPosition = o;
             _stickKnob.anchoredPosition = p;
         }
@@ -2768,6 +3024,41 @@ namespace Emberline.UI
                 buttons.Add(("MENU", () => AfterInterstitial(() => _gm.OpenMenu(), eligible)));
             }
             ResultButtons(buttons.ToArray());
+
+            if (!_victoryAdTried && Application.isPlaying)
+            {
+                _victoryAdTried = true;
+                StartCoroutine(VictoryAd(duel || _gm.CurrentLevel != null && _gm.CurrentLevel.id
+                    >= MonetizationManager.Instance.Settings.firstStoryMissionWithAd));
+            }
+        }
+
+        /// <summary>
+        /// The interstitial plays by itself once a mission is won (pacing allowing).
+        /// The card takes no taps until then, so nothing can be hit by accident
+        /// as the ad appears.
+        /// </summary>
+        private IEnumerator VictoryAd(bool eligible)
+        {
+            var card = _screenRoot;
+            if (!card.TryGetComponent(out CanvasGroup group)) group = card.gameObject.AddComponent<CanvasGroup>();
+            group.interactable = false;
+            yield return new WaitForSecondsRealtime(1.2f);
+            System.Action open = () => { if (group != null) group.interactable = true; };
+            if (_screen == Screen.Result) yield return WhenAdReady(open, eligible);
+            else open();
+        }
+
+        /// <summary>An ad still loading gets a few more seconds before the player is let through.</summary>
+        private IEnumerator WhenAdReady(System.Action then, bool eligible)
+        {
+            var ads = MonetizationManager.Instance;
+            ads.Preload(AdPlacement.MissionTransition);
+            var until = Time.realtimeSinceStartup + 4f;
+            while (eligible && ads.IsOffered(AdPlacement.MissionTransition) && ads.Status(AdPlacement.MissionTransition).Available
+                   && !ads.IsReady(AdPlacement.MissionTransition) && Time.realtimeSinceStartup < until)
+                yield return null;
+            ads.ShowPacedInterstitial(then, eligible);
         }
 
         private void BuildDefeat()
@@ -2885,6 +3176,34 @@ namespace Emberline.UI
             }, () => Toast(AdFailed));
 
         // ------------------------------------------------------- ad offers
+
+        /// <summary>The playable gameplay sections (test builds): one card each.</summary>
+        private void BuildSections()
+        {
+            BuildEmberLayer();
+            ScreenHeader("TEST BUILD", "GAMEPLAY SECTIONS");
+            var all = System.Array.FindAll(Sections.SectionDefs.All, d => !d.hidden);
+            for (var i = 0; i < all.Length; i++)
+            {
+                var def = all[i];
+                var step = Mathf.Min(400f, 1540f / all.Length);
+                var x = (i - (all.Length - 1) * 0.5f) * step;
+                var card = UiKit.Rect(_screenRoot, "Section_" + def.id, new Vector2(0.5f, 0.5f), new Vector2(x, -20),
+                    new Vector2(step - 20f, 330));
+                UiKit.Surface(card, 0.7f);
+                UiKit.Label(card, def.title, 17, UiKit.Pale, new Vector2(0.5f, 1f), new Vector2(0, -40),
+                    new Vector2(step - 40f, 32), display: true);
+                UiKit.Paragraph(card, def.blurb, 14, UiKit.Dim, new Vector2(0.5f, 1f), new Vector2(0, -82),
+                    new Vector2(step - 50f, 150), TextAnchor.UpperCenter);
+                UiKit.MakeButton(card, "PLAY", new Vector2(0.5f, 0f), new Vector2(0, 48), new Vector2(200, 56),
+                    () =>
+                    {
+                        if (def.pilot != null) _gm.LaunchPilot(def.pilot, def.pilotId, def.level);
+                        else _gm.LaunchSection(def.id);
+                    }, 18, primary: true);
+            }
+            BackButton();
+        }
 
         private static readonly AdPlacement[] WalletOffers =
             { AdPlacement.DailyBonus, AdPlacement.TreasureChest, AdPlacement.FreeCoins };

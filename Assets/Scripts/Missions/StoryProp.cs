@@ -82,6 +82,10 @@ namespace Emberline.Missions
         private bool _taken;
         private Transform _label;
 
+        /// <summary>Quiet missions show the pillar only while the player is tracking.</summary>
+        public static float TrackUntil;
+        public static bool Tracking => Time.time < TrackUntil;
+
         public static StoryProp Build(StoryPropSpec spec, Transform parent)
         {
             var go = new GameObject($"StoryProp_{spec.id}");
@@ -294,6 +298,9 @@ namespace Emberline.Missions
         {
             if (_label != null)
             {
+                var plan = MissionDirector.Active != null ? MissionDirector.Active.Plan : null;
+                if (plan != null && plan.quietMarkers && _label.gameObject.activeSelf != Tracking)
+                    _label.gameObject.SetActive(Tracking);
                 // Pulse the width of the pillar for a breathing effect
                 var pulse = 1f + 0.15f * Mathf.Sin(Time.time * 3f);
                 _label.localScale = new Vector3(_baseGlowScale.x * pulse, _baseGlowScale.y, _baseGlowScale.z * pulse);

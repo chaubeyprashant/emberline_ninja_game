@@ -33,6 +33,8 @@ namespace Emberline.Missions
         [Header("Mission Area")]
         [Tooltip("Radius of the playable area in metres. 0 = use the default (60m).")]
         public float missionRadius;
+        /// <summary>No standing markers: the player asks for one with TRACK.</summary>
+        public bool quietMarkers;
 
         [Tooltip("If > 0, the area is an ellipse with this Z radius. 0 = same as missionRadius.")]
         public float missionRadiusZ;

@@ -32,6 +32,10 @@ public class EmberBuild
             System.IO.Directory.CreateDirectory("Builds");
         }
 
+        // An interrupted store build leaves this on, and the ".apk" would then
+        // be a bundle the phone cannot parse.
+        EditorUserBuildSettings.buildAppBundle = false;
+
         BuildPlayerOptions buildPlayerOptions = new BuildPlayerOptions();
         buildPlayerOptions.scenes = scenes;
         buildPlayerOptions.locationPathName = buildPath;

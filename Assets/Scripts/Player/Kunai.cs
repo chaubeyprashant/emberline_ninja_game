@@ -136,7 +136,12 @@ namespace Emberline.Player
                 if (brain == null || brain.Dead) continue;
                 var to = brain.transform.position + Vector3.up - transform.position;
                 if (to.sqrMagnitude > 0.9f * 0.9f) continue;
-                var dealt = brain.TakeHit(_damage, transform.position - _dir * 2f);
+                // Side levels: a thrown blade settles an archer outright and takes half of
+                // any other soldier. Bosses shrug it off as before.
+                var amount = _damage;
+                if (Core.Session.Mode == Core.LaunchMode.Section && !brain.IsBossTarget)
+                    amount = brain.kind == EnemyKind.Ranged ? brain.maxHp * 3f : Mathf.Max(_damage * 3f, brain.maxHp * 0.55f);
+                var dealt = brain.TakeHit(amount, transform.position - _dir * 2f);
                 Sfx3D.Hit();
                 UI.FxPools.Sparks(brain.transform.position + Vector3.up * 1.1f,
                     new Color(0.85f, 0.9f, 1f));

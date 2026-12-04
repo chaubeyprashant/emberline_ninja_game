@@ -4,7 +4,7 @@ using Emberline.Enemies;
 
 namespace Emberline.Core
 {
-    public enum LaunchMode { None, Story, Duel, Endless, Explore }
+    public enum LaunchMode { None, Story, Duel, Endless, Explore, Section }
 
     /// <summary>
     /// What a level asks of you. Clear and Hold are the original two; Stealth,
@@ -103,6 +103,10 @@ namespace Emberline.Core
     {
         public static LaunchMode Mode = LaunchMode.None; // None → main menu
         public static int LevelIndex;
+        /// <summary>Which prototype section is loading (see Sections.SectionDefs). Never saved.</summary>
+        public static int SectionId;
+        /// <summary>A pilot mission played in place of a level's plan. Never writes story progress.</summary>
+        public static string PlanOverride;
         public static int DuelIndex;
 
         // ------------------------------------------------------ story catalog

@@ -27,7 +27,7 @@ namespace Emberline.Core
         /// </summary>
         public static void ResetHeld()
         {
-            _cleaveHeld = _crouchHeld = _sprintHeld = false;
+            _cleaveHeld = _crouchHeld = _sprintHeld = _blockHeld = false;
             _strike = _cleave = _flicker = _surge = _kunai = _jump = _cycle = false;
             TouchActive = false;
             TouchMove = Vector2.zero;
@@ -43,6 +43,13 @@ namespace Emberline.Core
         public static void SetCleaveHeld(bool held) => _cleaveHeld = held;
 
         public static bool CleaveHeld => _cleaveHeld || Input.GetMouseButton(1);
+
+        private static bool _blockHeld;
+
+        /// <summary>A guard without a swing (side-view BLOCK button; editor: B).</summary>
+        public static void SetBlockHeld(bool held) => _blockHeld = held;
+
+        public static bool BlockHeld => _blockHeld || Input.GetKey(KeyCode.B);
 
         public static void PressStrike() => _strike = true;
         public static void PressCleave() => _cleave = true;

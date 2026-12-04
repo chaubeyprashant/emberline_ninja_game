@@ -210,6 +210,8 @@ namespace Emberline.Core
         private static bool Interruptible()
         {
             if (Story.IntroVideo.Active != null) return false;
+            // A side-scrolling level's results card is a result screen too.
+            if (Session.Mode == LaunchMode.Section && Sections.SectionRuntime.ShowResults) return true;
             var gm = SceneRefs.Game;
             // A death freezes the clock, so an intro it interrupted never ends:
             // that flag must not take the revive offer away.
@@ -511,13 +513,19 @@ namespace Emberline.Core
             const AdPlacement p = AdPlacement.MissionTransition;
             var c = Settings.Get(p);
             Slot slot = null;
-            var due = eligible && !Application.isEditor && IsOffered(p) && Interruptible()
-                      && _pacer.Due(Time.realtimeSinceStartup, Settings.missionsPerInterstitial,
-                          c.cooldownSeconds, Settings.interstitialsPerSession)
-                      && Status(p).Available
-                      && _slots.TryGetValue(UnitFor(p), out slot) && CanShow(slot);
-            if (!due)
+            // Say why when no ad plays: a silent skip cannot be diagnosed on a phone.
+            var skipped = !eligible ? "not_eligible"
+                : Application.isEditor ? "editor"
+                : !IsOffered(p) ? "not_offered"
+                : !Interruptible() ? "gameplay"
+                : !_pacer.Due(Time.realtimeSinceStartup, Settings.missionsPerInterstitial,
+                    c.cooldownSeconds, Settings.interstitialsPerSession) ? "pacing"
+                : !Status(p).Available ? "capped"
+                : !_slots.TryGetValue(UnitFor(p), out slot) || !CanShow(slot) ? "not_ready"
+                : null;
+            if (skipped != null)
             {
+                Track("failed", p, "skipped_" + skipped);
                 Preload(p);
                 next?.Invoke();
                 return;

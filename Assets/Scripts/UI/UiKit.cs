@@ -257,6 +257,22 @@ namespace Emberline.UI
                     var fuse = Seg(p, new Vector2(0.2f, 0.28f), new Vector2(0.5f, 0.7f), 0.06f);
                     return Mathf.Min(sphere, fuse);
                 }
+                case "left": // chevron
+                case "right":
+                {
+                    var q = new Vector2(name == "left" ? p.x : -p.x, Mathf.Abs(p.y));
+                    return Seg(q, new Vector2(-0.3f, 0f), new Vector2(0.25f, 0.55f), 0.12f);
+                }
+                case "block": // shield
+                {
+                    var q = new Vector2(Mathf.Abs(p.x), p.y);
+                    return Mathf.Min(Mathf.Min(Seg(q, new Vector2(0f, 0.68f), new Vector2(0.52f, 0.46f), 0.08f),
+                            Seg(q, new Vector2(0.52f, 0.46f), new Vector2(0.45f, -0.18f), 0.08f)),
+                        Mathf.Min(Seg(q, new Vector2(0.45f, -0.18f), new Vector2(0f, -0.7f), 0.08f),
+                            Seg(q, new Vector2(0f, 0.4f), new Vector2(0f, -0.38f), 0.07f)));
+                }
+                case "pause":
+                    return Seg(new Vector2(Mathf.Abs(p.x), p.y), new Vector2(0.28f, -0.5f), new Vector2(0.28f, 0.5f), 0.14f);
                 default: // target: ring, ticks, pip
                 {
                     var d = Mathf.Abs(p.magnitude - 0.55f) - 0.06f;
@@ -312,6 +328,119 @@ namespace Emberline.UI
                 _vignette = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f));
                 return _vignette;
             }
+        }
+
+        // -------------------------------------------------------- HUD sprites
+
+        public static readonly Color Rim = new(0.76f, 0.70f, 0.62f);           // quiet control rim, bone
+        public static readonly Color Glass = new(0.055f, 0.058f, 0.068f);      // HUD panel, charcoal
+
+        private static Sprite _disc, _ring, _glow, _plate, _sheen;
+
+        /// <summary>Anti-aliased disc, a little brighter towards the rim.</summary>
+        public static Sprite Disc => _disc != null ? _disc : _disc = Bake(128, 128, (u, v) =>
+        {
+            var r = Mathf.Sqrt(u * u + v * v);
+            return new Vector2(Mathf.Lerp(0.62f, 1f, r * r), Mathf.Clamp01((0.98f - r) * 64f));
+        });
+
+        /// <summary>Thin circle outline.</summary>
+        public static Sprite Ring => _ring != null ? _ring : _ring = Bake(128, 128, (u, v) =>
+        {
+            var d = Mathf.Abs(Mathf.Sqrt(u * u + v * v) - 0.93f) - 0.035f;
+            return new Vector2(1f, Mathf.Clamp01(0.5f - d * 64f));
+        });
+
+        /// <summary>Soft halo that peaks just inside the button edge.</summary>
+        public static Sprite Glow => _glow != null ? _glow : _glow = Bake(96, 96, (u, v) =>
+        {
+            var d = Mathf.Abs(Mathf.Sqrt(u * u + v * v) - 0.7f) / 0.3f;
+            var a = Mathf.Clamp01(1f - d);
+            return new Vector2(1f, a * a);
+        });
+
+        /// <summary>Rounded plate with a top-lit gradient; nine-sliced.</summary>
+        public static Sprite Plate => _plate != null ? _plate : _plate = Bake(48, 48, (u, v) =>
+        {
+            var q = new Vector2(Mathf.Max(Mathf.Abs(u) * 24f - 12f, 0f), Mathf.Max(Mathf.Abs(v) * 24f - 12f, 0f));
+            return new Vector2(Mathf.Lerp(0.7f, 1f, (v + 1f) * 0.5f), Mathf.Clamp01(12f - q.magnitude));
+        }, 14f);
+
+        /// <summary>Bar fill: brightens along its length with a gloss on top.</summary>
+        public static Sprite Sheen => _sheen != null ? _sheen : _sheen = Bake(64, 16, (u, v) =>
+            new Vector2(Mathf.Lerp(0.66f, 0.92f, (u + 1f) * 0.5f) + (v > 0.2f ? 0.08f : 0f), 1f));
+
+        /// <summary>Rasterise a sprite from (shade, alpha) over -1..1 coordinates.</summary>
+        private static Sprite Bake(int w, int h, System.Func<float, float, Vector2> f, float border = 0f)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[w * h];
+            for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+            {
+                var c = f(x / (w - 1f) * 2f - 1f, y / (h - 1f) * 2f - 1f);
+                var g = (byte)(Mathf.Clamp01(c.x) * 255);
+                px[y * w + x] = new Color32(g, g, g, (byte)(Mathf.Clamp01(c.y) * 255));
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+        }
+
+        /// <summary>
+        /// Press, hold and cooldown-ready feedback for a round touch control. Runs on
+        /// unscaled time and only writes while something is moving.
+        /// </summary>
+        public class TouchFx : MonoBehaviour
+        {
+            public Image glow, cooldown;
+            public Color accent;
+            public float rest = 0.16f;
+            private float _press, _ready, _lastCd;
+            private bool _held, _dirty = true;
+
+            public void Press() { _press = 1f; _dirty = true; }
+            public void Hold(bool held) { if (held) _press = 1f; _held = held; _dirty = true; }
+
+            private void Update()
+            {
+                var cd = cooldown != null ? cooldown.fillAmount : 0f;
+                if (_lastCd > 0.001f && cd <= 0.001f) { _ready = 1f; _dirty = true; }
+                _lastCd = cd;
+                if (!_dirty) return;
+                var dt = Time.unscaledDeltaTime;
+                _press = Mathf.Max(0f, _press - dt * 5f);
+                _ready = Mathf.Max(0f, _ready - dt * 2.5f);
+                var lit = Mathf.Max(_held ? 0.8f : 0f, Mathf.Max(_press, _ready));
+                if (glow != null)
+                    glow.color = new Color(accent.r, accent.g, accent.b, Mathf.Lerp(rest, 0.95f, lit));
+                var s = 1f - 0.08f * Mathf.Max(_press, _held ? 0.7f : 0f) + 0.06f * _ready;
+                transform.localScale = new Vector3(s, s, 1f);
+                _dirty = _press > 0f || _ready > 0f;
+            }
+        }
+
+        /// <summary>A round touch control. The root image is the tinted face and takes the touch.</summary>
+        public static Image RoundControl(Transform parent, string name, Vector2 anchor, Vector2 pos,
+            float size, Color face, Color accent, string icon, float rest, out TouchFx fx)
+        {
+            var rt = Rect(parent, name, anchor, pos, new Vector2(size, size));
+            var img = Img(rt, Disc, face);
+            img.raycastTarget = true;
+            var glow = Img(Rect(rt, "Glow", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * (size * 1.36f)),
+                Glow, new Color(accent.r, accent.g, accent.b, rest));
+            Img(Rect(rt, "Ring", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * size),
+                Ring, new Color(accent.r, accent.g, accent.b, 0.85f));
+            if (icon != null)
+                Img(Rect(rt, "Icon", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * (size * 0.5f)),
+                    Icon(icon), new Color(0.96f, 0.98f, 1f, 0.96f));
+            fx = rt.gameObject.AddComponent<TouchFx>();
+            fx.glow = glow;
+            fx.accent = accent;
+            fx.rest = rest;
+            return img;
         }
 
         // ------------------------------------------------------------ elements

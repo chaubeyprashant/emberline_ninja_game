@@ -852,7 +852,7 @@ namespace Emberline.Player
             }
 
             // Fell through the world: recover onto the actual floor, well clear of it.
-            var floor = Core.Ground.HeightAt(p.x, p.z);
+            var floor = Core.Ground.HeightAt(p);   // with height: under a roof is not on it
             if (p.y < floor - 3f)
             {
                 p.y = floor + 0.5f;
@@ -864,6 +864,9 @@ namespace Emberline.Player
         // ------------------------------------------------------------ external
 
         /// <summary>Snap facing (and body) toward a direction — used by soft-lock.</summary>
+        /// <summary>After a teleport: no stored fall speed and no carried run.</summary>
+        public void ResetMotion() { _yVel = 0f; _fallSpeed = 0f; _planar = Vector3.zero; }
+
         public void SetFacing(Vector3 dir)
         {
             dir.y = 0;
@@ -938,6 +941,14 @@ namespace Emberline.Player
         {
             // EmberInput merges the on-screen stick (device) and keyboard (editor).
             var move = Core.EmberInput.Move;
+            // Side-scroll section: only the stick's x axis counts, and it means
+            // "along the rail", so the picture and the controls always agree.
+            if (Sections.SideScroll.Mapping)
+            {
+                var x = Mathf.Clamp(move.x, -1f, 1f);
+                return Mathf.Abs(x) < 0.05f ? Vector3.zero
+                    : Sections.SideScroll.Rail.Tangent(transform.position) * x;
+            }
             var raw = new Vector3(move.x, 0, move.y);
             if (raw.sqrMagnitude < 0.01f) return Vector3.zero;
             if (raw.sqrMagnitude > 1f) raw.Normalize();
