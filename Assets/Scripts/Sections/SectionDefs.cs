@@ -40,6 +40,11 @@ namespace Emberline.Sections
             new() { id = 35, hidden = true, results = true, title = "THE DECOY", scene = "Side_Decoy", openBeat = "decoy_open", stagedEnd = true, objective = "REACH THE PEN" },
             new() { id = 36, hidden = true, results = true, title = "THE HUNTER'S TRAP", scene = "Side_Trap", openBeat = "trap_open", stagedEnd = true, objective = "SURVIVE UNTIL THERE IS A WAY OUT" },
             new() { id = 37, hidden = true, results = true, title = "PALE SHADE", scene = "Side_Shade", openBeat = "shade_open", stagedEnd = true, objective = "DEFEAT THE PALE SHADE" },
+            new() { id = 38, hidden = true, results = true, title = "THE FORTRESS ROAD", scene = "Side_FortressRoad", openBeat = "road31_open", stagedEnd = true, objective = "TAKE THE FORTRESS ROAD" },
+            new() { id = 39, hidden = true, results = true, title = "PRISONER WAGONS", scene = "Side_Wagons", openBeat = "wagons_open", stagedEnd = true, objective = "RUN THE WAGONS DOWN" },
+            new() { id = 40, hidden = true, results = true, title = "BROKEN CHAINS", scene = "Side_Chains", openBeat = "chains_open", stagedEnd = true, objective = "OPEN BOTH PENS AND BURN THE CAMP" },
+            new() { id = 41, hidden = true, results = true, title = "THE EXECUTION GROUND", scene = "Side_Execution", openBeat = "exec_open", stagedEnd = true, objective = "REACH THE PLATFORM IN TIME" },
+            new() { id = 42, hidden = true, results = true, title = "GORO'S ARMY", scene = "Side_Army", openBeat = "army_open", stagedEnd = true, objective = "BREAK THE FORMATION" },
             new() { id = 14, hidden = true, results = true, title = "THE BROKEN HOUSE", scene = "Side_Broken", objective = "THE BROKEN HOUSE" },
             new() { id = 15, hidden = true, results = true, title = "FATHER'S MARK", scene = "Side_Mark", objective = "FATHER'S MARK" },
             new() { id = 16, hidden = true, results = true, title = "THE GIRL IN RED", scene = "Side_Red", objective = "THE GIRL IN RED" },
@@ -112,6 +117,11 @@ namespace Emberline.Sections
             28 => 35,  // THE DECOY
             29 => 36,  // THE HUNTER'S TRAP
             30 => 37,  // PALE SHADE
+            31 => 38,  // THE FORTRESS ROAD
+            32 => 39,  // PRISONER WAGONS
+            33 => 40,  // BROKEN CHAINS
+            34 => 41,  // THE EXECUTION GROUND
+            35 => 42,  // GORO'S ARMY
             73 => 8,   // THE AVALANCHE
             75 => 7,   // THE SILENT GATE
             _ => 0,

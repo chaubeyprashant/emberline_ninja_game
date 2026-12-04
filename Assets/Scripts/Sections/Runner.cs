@@ -12,6 +12,9 @@ namespace Emberline.Sections
     {
         public float from, to;
         public float speed = 4.8f, lead = 9f, lost = 24f;
+        /// <summary>A scene object that flees in place of the messenger (a wagon).</summary>
+        public GameObject mount;
+        public string startText = "HE IS RUNNING — DO NOT LOSE HIM", awayText = "HE IS GETTING AWAY";
         private Transform _figure;
         private CharacterRig _rig;
         private float _x, _y;
@@ -27,15 +30,19 @@ namespace Emberline.Sections
             if (_figure == null)
             {
                 if (px < from - 10f) return;
-                var prefab = Resources.Load<GameObject>("Prefabs/Cast/RUNNER");
-                if (prefab == null) { _done = true; return; }
-                _figure = Instantiate(prefab, transform).transform;
+                if (mount != null) { mount.SetActive(true); _figure = mount.transform; }
+                else
+                {
+                    var prefab = Resources.Load<GameObject>("Prefabs/Cast/RUNNER");
+                    if (prefab == null) { _done = true; return; }
+                    _figure = Instantiate(prefab, transform).transform;
+                }
                 foreach (var c in _figure.GetComponentsInChildren<Collider>()) c.enabled = false;
                 var member = _figure.GetComponentInChildren<Story.CastMember>();
                 if (member != null) Destroy(member);
                 _rig = _figure.GetComponentInChildren<CharacterRig>();
                 _x = Mathf.Max(from, px + lead);
-                SectionRuntime.Say("HE IS RUNNING — DO NOT LOSE HIM");
+                SectionRuntime.Say(startText);
             }
 
             // He holds a lead; he never doubles back.
@@ -50,7 +57,7 @@ namespace Emberline.Sections
             if (_x - px > lost)
             {
                 Escapes++;
-                SectionRuntime.Say("HE IS GETTING AWAY");
+                SectionRuntime.Say(awayText);
                 SectionRuntime.Respawn(10f);
                 var back = SectionRuntime.Checkpoint.HasValue ? SectionRuntime.Checkpoint.Value.x : px;
                 _x = Mathf.Max(from, back + lead);

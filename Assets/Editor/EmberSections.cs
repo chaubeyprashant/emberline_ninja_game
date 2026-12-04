@@ -56,6 +56,11 @@ namespace Emberline.EditorTools
         public const string SideDecoy = "Assets/Scenes/Side_Decoy.unity";
         public const string SideTrap = "Assets/Scenes/Side_Trap.unity";
         public const string SideShade = "Assets/Scenes/Side_Shade.unity";
+        public const string SideFortressRoad = "Assets/Scenes/Side_FortressRoad.unity";
+        public const string SideWagons = "Assets/Scenes/Side_Wagons.unity";
+        public const string SideChains = "Assets/Scenes/Side_Chains.unity";
+        public const string SideExecution = "Assets/Scenes/Side_Execution.unity";
+        public const string SideArmy = "Assets/Scenes/Side_Army.unity";
         public const string SideForest = "Assets/Scenes/Side_Forest.unity";
         public const string SideFortress = "Assets/Scenes/Side_Fortress.unity";
         public const string SideMountain = "Assets/Scenes/Side_Mountain.unity";
@@ -97,6 +102,11 @@ namespace Emberline.EditorTools
             EmberlineBootstrap.BuildSectionScene(SideDecoy, EnvThemeId.Forest, Decoy);
             EmberlineBootstrap.BuildSectionScene(SideTrap, EnvThemeId.Forest, HuntersTrap);
             EmberlineBootstrap.BuildSectionScene(SideShade, EnvThemeId.Graveyard, PaleShade);
+            EmberlineBootstrap.BuildSectionScene(SideFortressRoad, EnvThemeId.Castle, FortressRoad);
+            EmberlineBootstrap.BuildSectionScene(SideWagons, EnvThemeId.RainyBattlefield, PrisonerWagons);
+            EmberlineBootstrap.BuildSectionScene(SideChains, EnvThemeId.Fortress, BrokenChains);
+            EmberlineBootstrap.BuildSectionScene(SideExecution, EnvThemeId.Fortress, ExecutionGround);
+            EmberlineBootstrap.BuildSectionScene(SideArmy, EnvThemeId.RainyBattlefield, GorosArmy);
             EmberlineBootstrap.BuildSectionScene(SideForest, EnvThemeId.VillageDawn, ForestJourney);
             EmberlineBootstrap.BuildSectionScene(SideFortress, EnvThemeId.Castle, FortressInfiltration);
             EmberlineBootstrap.BuildSectionScene(SideMountain, EnvThemeId.Mountain, MountainEscape);
@@ -104,7 +114,7 @@ namespace Emberline.EditorTools
             // Development builds carry the sections; the store bundle lists its
             // scenes explicitly and does not.
             var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            foreach (var p in new[] { ForestScene, RuinsScene, ArrivalScene, SideAshes, SideRedThread, SideLanterns, SideToll, SideKawai, SideBroken, SideMark, SideRed, SideSerpent, SideSupply, SideCargo, SideAshfall, SideSurvivor, SideHidden, SideWatchfire, SideMessenger, SideLetter, SideDaughter, SideLantern2, SideHunter, SideFootprints, SideSnow, SideBlades, SideCamp, SideBlind, SideThread, SideDecoy, SideTrap, SideShade, SideForest, SideFortress, SideMountain })
+            foreach (var p in new[] { ForestScene, RuinsScene, ArrivalScene, SideAshes, SideRedThread, SideLanterns, SideToll, SideKawai, SideBroken, SideMark, SideRed, SideSerpent, SideSupply, SideCargo, SideAshfall, SideSurvivor, SideHidden, SideWatchfire, SideMessenger, SideLetter, SideDaughter, SideLantern2, SideHunter, SideFootprints, SideSnow, SideBlades, SideCamp, SideBlind, SideThread, SideDecoy, SideTrap, SideShade, SideFortressRoad, SideWagons, SideChains, SideExecution, SideArmy, SideForest, SideFortress, SideMountain })
                 if (!list.Exists(s => s.path == p)) list.Add(new EditorBuildSettingsScene(p, true));
             EditorBuildSettings.scenes = list.ToArray();
             AssetDatabase.SaveAssets();
@@ -1127,13 +1137,19 @@ namespace Emberline.EditorTools
             }
 
             /// <summary>A stretch where a messenger runs ahead and must not be lost.</summary>
-            public Journey Pursuit(System.Action<Journey> road)
+            public Journey Pursuit(System.Action<Journey> road, bool wagon = false)
             {
                 Mark();
                 var runner = new GameObject($"Runner_{_x:0}");
                 runner.transform.SetParent(_root, false);
                 var r = runner.AddComponent<Runner>();
                 r.from = _x + 6f;
+                if (wagon)
+                {
+                    r.mount = _w.Prop("town_cart", new Vector3(r.from, Y, 0.9f), 90f, 2.4f);
+                    if (r.mount != null) r.mount.SetActive(false);
+                    r.startText = "THE WAGON IS MOVING — DO NOT LOSE IT"; r.awayText = "THE WAGON IS GETTING AWAY";
+                }
                 Road(10f);
                 road(this);
                 Road(8f);
@@ -1184,6 +1200,20 @@ namespace Emberline.EditorTools
                 var t = _w.Trigger($"Fire_{_x:0}", SectionTrigger.Kind.Collectible, _x - 5f, Y, 1.4f, 6f);
                 t.gate = torch; t.piece = true; t.banner = "FIRE SET"; t.waveProps = Props(flames);
                 return this;
+            }
+
+            /// <summary>A stretch that must be crossed before an unseen clock runs out.</summary>
+            public Journey Timed(float seconds, System.Action<Journey> road)
+            {
+                Mark();
+                var clock = new GameObject($"Deadline_{_x:0}");
+                clock.transform.SetParent(_root, false);
+                var d = clock.AddComponent<Deadline>();
+                d.from = _x + 2f; d.seconds = seconds;
+                Road(8f);
+                road(this);
+                d.to = _x;
+                return Road(4f);
             }
 
             public Vector3 End(string outro, string name, int seed, params string[] trees)
@@ -1489,6 +1519,73 @@ namespace Emberline.EditorTools
             .Gap()
             .Boss(EnemyKind.Shade, "paleshade", "PALE SHADE", "THE PALE SHADE", "shade_confront", true, 0f, "shade_full", 5.5f)
             .End("shade_death", "PaleShade", 223, "stump_old", "qn_pine_5", "stump_round");
+
+        // ---------------------------------------------------- chapter 4, missions 31-35
+
+        /// <summary>31: serpent banners up the pass, the first garrison, and the wagons seen from the ridge.</summary>
+        private static Vector3 FortressRoad(Transform root) => new Journey(root, "Env_stone", "Env_stoneDark")
+            .Note("A SERPENT EVERY HUNDRED PACES").Climb(null, true).Rocks().Gap()
+            .Sneak("THE ROAD WATCH", true, EnemyKind.PikeGuard, EnemyKind.PikeGuard)
+            .Ferry().Ridge("BOWS ON THE CUTTING", 2).Bridge().Rocks()
+            .Fight("THE FIRST GARRISON", true, false, true, EnemyKind.PikeGuard, EnemyKind.RaiderAxe)
+            .Note("THIS IS NOT A TOLL POST ANY MORE").Climb().Climb(null, true)
+            .Fight("THE RIDGE PICKET", false, true, false, EnemyKind.Bandit, EnemyKind.RaiderAxe)
+            .End("road31_wagons", "FortressRoad", 227, "qn_pine_4", "qn_pine_5", "tree_pineDefaultA");
+
+        /// <summary>32: run the wagons down while their escorts stand in the way.</summary>
+        private static Vector3 PrisonerWagons(Transform root) => new Journey(root, "Env_dirt", "Env_dirtDark")
+            .Note("THE DRIVERS WILL NOT STOP")
+            .Pursuit(j => j.Gap().Bridge().Gap(), true)
+            .Hold("FREE THE FIRST WAGON", "THE ESCORT TURNS BACK", false,
+                new[] { EnemyKind.Bandit, EnemyKind.PikeGuard }, new[] { EnemyKind.RaiderAxe })
+            .Pursuit(j => j.Rocks().Gap().Climb(null, true).Bridge(), true)
+            .Fight("THE REAR GUARD", true, false, true, EnemyKind.Bandit, EnemyKind.RaiderAxe)
+            .Pursuit(j => j.Gap().Climb().Gap(), true)
+            .Note("THE ROAD IS RUNNING OUT")
+            .Boss(EnemyKind.EliteWarrior, "elite", "OFFICER", "THE ESCORT'S CAPTAIN", "wagons_captain", false)
+            .End("wagons_end", "PrisonerWagons", 229, "qn_pine_5", "qn_broad_3", "qn_matsu_1");
+
+        /// <summary>33: two pens, the second waking when the first goes quiet, and the yard burning.</summary>
+        private static Vector3 BrokenChains(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("TWO PENS. TWO ROTATIONS.").Gap()
+            .Sneak("THE OUTER ROTATION", true, EnemyKind.Bandit, EnemyKind.PikeGuard)
+            .Climb(null, true)
+            .Hold("OPEN THE FIRST PEN", "THE SECOND ROTATION WAKES", false,
+                new[] { EnemyKind.Bandit, EnemyKind.PikeGuard }, new[] { EnemyKind.RaiderAxe, EnemyKind.Bandit })
+            .Scene("chains_daigo").Bridge().Blades().Ridge("THE YARD TOWERS", 2).Gap()
+            .Hold("OPEN THE SECOND PEN", "BURN IT ALL", true,
+                new[] { EnemyKind.PikeGuard, EnemyKind.Bomber }, new[] { EnemyKind.Bandit, EnemyKind.RaiderAxe })
+            .Climb(null, true).Rocks()
+            .Boss(EnemyKind.RaiderAxe, "", "SOLDIER", "THE CAMP COMMANDER", "chains_commander", true, 4f)
+            .End("chains_end", "BrokenChains", 233, "stump_old", "qn_pine_5", "stump_round");
+
+        /// <summary>34: against his walk to the platform, then hold its steps and put him down.</summary>
+        private static Vector3 ExecutionGround(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
+            .Note("HE WALKS THE LINE. EVERY ONE HE REACHES IS GONE.")
+            .Timed(24f, j => j.Gap().Bridge().Climb(null, true).Gap())
+            .Fight("THE OUTER STEPS", true, false, false, EnemyKind.RaiderAxe, EnemyKind.Assassin)
+            .Timed(24f, j => j.Rocks().Bridge().Gap().Climb())
+            .Fight("THE LINE'S GUARD", false, false, true, EnemyKind.PikeGuard, EnemyKind.Assassin)
+            .Scene("exec_hold")
+            .Hold("HOLD THE PLATFORM", "CUT THEM LOOSE", false,
+                new[] { EnemyKind.Bandit, EnemyKind.RaiderAxe }, new[] { EnemyKind.Assassin, EnemyKind.PikeGuard, EnemyKind.Bandit })
+            .Gap().Climb(null, true)
+            .Boss(EnemyKind.RaiderAxe, "executioner", "EXECUTIONER", "THE EXECUTIONER", "exec_executioner", false)
+            .End("exec_end", "ExecutionGround", 239, "stump_old", "qn_pine_4", "stump_round");
+
+        /// <summary>35: a drilled formation in the rain: pikes in front, bows behind, an officer calling it.</summary>
+        private static Vector3 GorosArmy(Transform root) => new Journey(root, "Env_dirt", "Env_dirtDark")
+            .Note("PIKES IN FRONT. BOWS BEHIND.").Gap()
+            .Fight("THE SKIRMISH LINE", false, false, true, EnemyKind.PikeGuard, EnemyKind.Bandit)
+            .Climb(null, true).Bridge()
+            .Scene("army_tsuru")
+            .Hold("BREAK THE FORMATION", "THE SECOND RANK", false,
+                new[] { EnemyKind.PikeGuard, EnemyKind.PikeGuard }, new[] { EnemyKind.PikeGuard, EnemyKind.RaiderAxe, EnemyKind.Bandit })
+            .Ridge("THE BOWS", 3).Gap().Rocks().Climb().Bridge()
+            .Fight("THE RESERVE", true, false, true, EnemyKind.PikeGuard, EnemyKind.RaiderAxe, EnemyKind.Bandit)
+            .Climb(null, true)
+            .Boss(EnemyKind.EliteWarrior, "elite", "OFFICER", "THE OFFICER", "army_officer", false, 1.5f)
+            .End("army_end", "GorosArmy", 241, "qn_pine_1", "qn_broad_3", "qn_matsu_3");
 
         private static Vector3 ForestJourney(Transform root)
         {

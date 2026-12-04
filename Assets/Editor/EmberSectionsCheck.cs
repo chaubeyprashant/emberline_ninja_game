@@ -73,9 +73,15 @@ namespace Emberline.EditorTools
         [MenuItem("Emberline/Check Story Mission 29")] public static void RunStory29() => Begin(36, EmberSections.SideTrap);
         [MenuItem("Emberline/Check Story Mission 30")] public static void RunStory30() => Begin(37, EmberSections.SideShade);
 
+        [MenuItem("Emberline/Check Story Mission 31")] public static void RunStory31() => Begin(38, EmberSections.SideFortressRoad);
+        [MenuItem("Emberline/Check Story Mission 32")] public static void RunStory32() => Begin(39, EmberSections.SideWagons);
+        [MenuItem("Emberline/Check Story Mission 33")] public static void RunStory33() => Begin(40, EmberSections.SideChains);
+        [MenuItem("Emberline/Check Story Mission 34")] public static void RunStory34() => Begin(41, EmberSections.SideExecution);
+        [MenuItem("Emberline/Check Story Mission 35")] public static void RunStory35() => Begin(42, EmberSections.SideArmy);
+
         private static int MissionOf(int section)
         {
-            for (var level = 1; level <= 30; level++) if (SectionDefs.ForStory(level) == section) return level;
+            for (var level = 1; level <= 35; level++) if (SectionDefs.ForStory(level) == section) return level;
             return 0;
         }
 
@@ -355,6 +361,7 @@ namespace Emberline.EditorTools
                 Debug.Log($"[SECTIONS] info respawns={SectionRuntime.Respawns} kills={_gm.Kills} keepsakes={SectionRuntime.Collected}/{SectionRuntime.Collectibles}");
                 Debug.Log($"[SECTIONS] info scenes={SectionDirector.StagedScenes} patrols={SectionRuntime.Patrols} report={SectionRuntime.Report.Replace('\n', '|')}");
                 if (id == 24) Debug.Log($"[SECTIONS] info runner escapes={Runner.Escapes}");
+                if (id == 39 || id == 41) Debug.Log($"[SECTIONS] info wagon escapes={Runner.Escapes} deadlines missed={Deadline.Missed}");
                 if (id == 25 || id == 32) Expect(SectionRuntime.PiecesNeeded == 3 && SectionRuntime.Pieces == 3, $"all three key pieces found ({SectionRuntime.Pieces}/{SectionRuntime.PiecesNeeded})");
                 if (id == 12)
                 {

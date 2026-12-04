@@ -117,6 +117,7 @@ namespace Emberline.Sections
             Collectibles = 0;
             Pieces = PiecesNeeded = 0;
             Runner.Escapes = 0;
+            Deadline.Missed = 0;
             foreach (var t in Object.FindObjectsByType<SectionTrigger>(FindObjectsSortMode.None))
             {
                 if (t.kind != SectionTrigger.Kind.Collectible) continue;
