@@ -10,6 +10,12 @@ namespace Emberline.Sections
     public class Deadline : MonoBehaviour
     {
         public float from, to, seconds = 20f;
+        public string startText = "HE WALKS THE LINE — HURRY", midText = "HE IS HALFWAY DOWN THE LINE",
+            lastText = "ONE LEFT BETWEEN HIM AND THEM", lateText = "TOO SLOW";
+        /// <summary>Water that climbs from its resting height as the clock runs.</summary>
+        public Transform water;
+        public float rise = 3.4f;
+        private float _rest;
         private float _t;
         private int _call;
         private bool _done;
@@ -23,18 +29,23 @@ namespace Emberline.Sections
             var x = motor.transform.position.x;
             if (x < from) return;
             if (x > to) { _done = true; SectionRuntime.Say("IN TIME"); return; }
-            if (_t == 0f) SectionRuntime.Say("HE WALKS THE LINE — HURRY");
+            if (_t == 0f)
+            {
+                SectionRuntime.Say(startText);
+                if (water != null && _rest == 0f) _rest = water.position.y;
+            }
             _t += Time.deltaTime;
             var call = (int)(_t / seconds * 3f);
             if (call > _call && call < 3)
             {
                 _call = call;
-                SectionRuntime.Say(call == 1 ? "HE IS HALFWAY DOWN THE LINE" : "ONE LEFT BETWEEN HIM AND THEM");
+                SectionRuntime.Say(call == 1 ? midText : lastText);
             }
+            if (water != null) water.position = new Vector3(water.position.x, _rest + rise * Mathf.Clamp01(_t / seconds), water.position.z);
             if (_t < seconds) return;
             Missed++;
             _t = 0f; _call = 0;
-            SectionRuntime.Say("TOO SLOW");
+            SectionRuntime.Say(lateText);
             SectionRuntime.Respawn(12f);
         }
     }

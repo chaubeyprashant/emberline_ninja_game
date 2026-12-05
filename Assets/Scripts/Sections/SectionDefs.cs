@@ -51,6 +51,11 @@ namespace Emberline.Sections
             new() { id = 45, hidden = true, results = true, title = "THE HUNTER RETURNS", scene = "Side_GoroHunt", openBeat = "hunt_open", stagedEnd = true, objective = "OUTRUN GORO" },
             new() { id = 46, hidden = true, results = true, title = "THE MOUNTAIN GATE", scene = "Side_Gate", openBeat = "gate_open", stagedEnd = true, objective = "BURN THE GATE AND TAKE IT" },
             new() { id = 47, hidden = true, results = true, title = "GORO'S END", scene = "Side_GoroEnd", openBeat = "goro_open", stagedEnd = true, objective = "END IT" },
+            new() { id = 48, hidden = true, results = true, title = "THE DROWNED ROAD", scene = "Side_Drowned", openBeat = "road41_open", stagedEnd = true, objective = "CROSS BEFORE THE TIDE CLOSES" },
+            new() { id = 49, hidden = true, results = true, title = "VOICES IN THE FOG", scene = "Side_Voices", openBeat = "fog_open", stagedEnd = true, objective = "FIND THE THREE VOICES" },
+            new() { id = 50, hidden = true, results = true, title = "THE SUNKEN CAMP", scene = "Side_Sunken", openBeat = "sunken_open", stagedEnd = true, objective = "SEARCH THE SUNKEN CAMP" },
+            new() { id = 51, hidden = true, results = true, title = "MARSH HUNTERS", scene = "Side_Hunters", openBeat = "hunters_open", stagedEnd = true, objective = "SURVIVE THE AMBUSH" },
+            new() { id = 52, hidden = true, results = true, title = "THE MISSING PATROL", scene = "Side_Patrol", openBeat = "patrol_open", stagedEnd = true, objective = "FIND THE LOST PATROL" },
             new() { id = 14, hidden = true, results = true, title = "THE BROKEN HOUSE", scene = "Side_Broken", objective = "THE BROKEN HOUSE" },
             new() { id = 15, hidden = true, results = true, title = "FATHER'S MARK", scene = "Side_Mark", objective = "FATHER'S MARK" },
             new() { id = 16, hidden = true, results = true, title = "THE GIRL IN RED", scene = "Side_Red", objective = "THE GIRL IN RED" },
@@ -145,6 +150,11 @@ namespace Emberline.Sections
             38 => 45,  // THE HUNTER RETURNS
             39 => 46,  // THE MOUNTAIN GATE
             40 => 47,  // GORO'S END
+            41 => 48,  // THE DROWNED ROAD
+            42 => 49,  // VOICES IN THE FOG
+            43 => 50,  // THE SUNKEN CAMP
+            44 => 51,  // MARSH HUNTERS
+            45 => 52,  // THE MISSING PATROL
             73 => 8,   // THE AVALANCHE
             75 => 7,   // THE SILENT GATE
             _ => 0,

@@ -87,9 +87,15 @@ namespace Emberline.EditorTools
 
         [MenuItem("Emberline/Check Mode Switching")] public static void RunModes() => Begin(100, EmberSections.SideAshes);
 
+        [MenuItem("Emberline/Check Story Mission 41")] public static void RunStory41() => Begin(48, EmberSections.SideDrowned);
+        [MenuItem("Emberline/Check Story Mission 42")] public static void RunStory42() => Begin(49, EmberSections.SideVoices);
+        [MenuItem("Emberline/Check Story Mission 43")] public static void RunStory43() => Begin(50, EmberSections.SideSunken);
+        [MenuItem("Emberline/Check Story Mission 44")] public static void RunStory44() => Begin(51, EmberSections.SideHunters);
+        [MenuItem("Emberline/Check Story Mission 45")] public static void RunStory45() => Begin(52, EmberSections.SidePatrol);
+
         private static int MissionOf(int section)
         {
-            for (var level = 1; level <= 40; level++) if (SectionDefs.ForStory(level) == section) return level;
+            for (var level = 1; level <= 45; level++) if (SectionDefs.ForStory(level) == section) return level;
             return 0;
         }
 
@@ -228,7 +234,8 @@ namespace Emberline.EditorTools
                 while (Time.realtimeSinceStartup < wait && (SceneRefs.Game == null
                        || SceneRefs.Game.State != GameManager.Phase.Menu || Story.IntroVideo.Active != null)) yield return null;
                 var unlocked = PlayerPrefs.GetInt("story_unlocked", 1);
-                var lastBefore3D = 41;
+                var lastBefore3D = 0;
+                for (var n = 41; lastBefore3D == 0; n++) if (SectionDefs.ForStory(n) == 0) lastBefore3D = n;
 
                 yield return Mode("side mission", g => g.LaunchSection(9), LaunchMode.Section, true);
                 yield return Mode("3D duel after side", g => g.LaunchDuel(0), LaunchMode.Duel, false);
@@ -457,8 +464,8 @@ namespace Emberline.EditorTools
                 Debug.Log($"[SECTIONS] info respawns={SectionRuntime.Respawns} kills={_gm.Kills} keepsakes={SectionRuntime.Collected}/{SectionRuntime.Collectibles}");
                 Debug.Log($"[SECTIONS] info scenes={SectionDirector.StagedScenes} patrols={SectionRuntime.Patrols} report={SectionRuntime.Report.Replace('\n', '|')}");
                 if (id == 24) Debug.Log($"[SECTIONS] info runner escapes={Runner.Escapes}");
-                if (id == 39 || id == 41) Debug.Log($"[SECTIONS] info wagon escapes={Runner.Escapes} deadlines missed={Deadline.Missed}");
-                if (id == 25 || id == 32) Expect(SectionRuntime.PiecesNeeded == 3 && SectionRuntime.Pieces == 3, $"all three key pieces found ({SectionRuntime.Pieces}/{SectionRuntime.PiecesNeeded})");
+                if (id == 39 || id == 41 || id == 48 || id == 50) Debug.Log($"[SECTIONS] info wagon escapes={Runner.Escapes} deadlines missed={Deadline.Missed}");
+                if (id == 25 || id == 32 || id == 49 || id == 50) Expect(SectionRuntime.PiecesNeeded >= 2 && SectionRuntime.Pieces == SectionRuntime.PiecesNeeded, $"every key piece found ({SectionRuntime.Pieces}/{SectionRuntime.PiecesNeeded})");
                 if (id == 12)
                 {
                     Expect(SectionDirector.StagedScenes >= 2, $"the opening and the boss's end play as staged scenes ({SectionDirector.StagedScenes})");

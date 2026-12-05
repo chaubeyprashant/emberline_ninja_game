@@ -66,6 +66,11 @@ namespace Emberline.EditorTools
         public const string SideGoroHunt = "Assets/Scenes/Side_GoroHunt.unity";
         public const string SideGate = "Assets/Scenes/Side_Gate.unity";
         public const string SideGoroEnd = "Assets/Scenes/Side_GoroEnd.unity";
+        public const string SideDrowned = "Assets/Scenes/Side_Drowned.unity";
+        public const string SideVoices = "Assets/Scenes/Side_Voices.unity";
+        public const string SideSunken = "Assets/Scenes/Side_Sunken.unity";
+        public const string SideHunters = "Assets/Scenes/Side_Hunters.unity";
+        public const string SidePatrol = "Assets/Scenes/Side_Patrol.unity";
         public const string SideForest = "Assets/Scenes/Side_Forest.unity";
         public const string SideFortress = "Assets/Scenes/Side_Fortress.unity";
         public const string SideMountain = "Assets/Scenes/Side_Mountain.unity";
@@ -117,6 +122,11 @@ namespace Emberline.EditorTools
             EmberlineBootstrap.BuildSectionScene(SideGoroHunt, EnvThemeId.Mountain, HunterReturns);
             EmberlineBootstrap.BuildSectionScene(SideGate, EnvThemeId.Fortress, MountainGate);
             EmberlineBootstrap.BuildSectionScene(SideGoroEnd, EnvThemeId.Fortress, GorosEnd);
+            EmberlineBootstrap.BuildSectionScene(SideDrowned, EnvThemeId.Graveyard, DrownedRoad);
+            EmberlineBootstrap.BuildSectionScene(SideVoices, EnvThemeId.Graveyard, VoicesInTheFog);
+            EmberlineBootstrap.BuildSectionScene(SideSunken, EnvThemeId.Graveyard, SunkenCamp);
+            EmberlineBootstrap.BuildSectionScene(SideHunters, EnvThemeId.Graveyard, MarshHunters);
+            EmberlineBootstrap.BuildSectionScene(SidePatrol, EnvThemeId.Graveyard, MissingPatrol);
             EmberlineBootstrap.BuildSectionScene(SideForest, EnvThemeId.VillageDawn, ForestJourney);
             EmberlineBootstrap.BuildSectionScene(SideFortress, EnvThemeId.Castle, FortressInfiltration);
             EmberlineBootstrap.BuildSectionScene(SideMountain, EnvThemeId.Mountain, MountainEscape);
@@ -124,7 +134,7 @@ namespace Emberline.EditorTools
             // Development builds carry the sections; the store bundle lists its
             // scenes explicitly and does not.
             var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            foreach (var p in new[] { ForestScene, RuinsScene, ArrivalScene, SideAshes, SideRedThread, SideLanterns, SideToll, SideKawai, SideBroken, SideMark, SideRed, SideSerpent, SideSupply, SideCargo, SideAshfall, SideSurvivor, SideHidden, SideWatchfire, SideMessenger, SideLetter, SideDaughter, SideLantern2, SideHunter, SideFootprints, SideSnow, SideBlades, SideCamp, SideBlind, SideThread, SideDecoy, SideTrap, SideShade, SideFortressRoad, SideWagons, SideChains, SideExecution, SideArmy, SideBlacksmith, SideSiege, SideGoroHunt, SideGate, SideGoroEnd, SideForest, SideFortress, SideMountain })
+            foreach (var p in new[] { ForestScene, RuinsScene, ArrivalScene, SideAshes, SideRedThread, SideLanterns, SideToll, SideKawai, SideBroken, SideMark, SideRed, SideSerpent, SideSupply, SideCargo, SideAshfall, SideSurvivor, SideHidden, SideWatchfire, SideMessenger, SideLetter, SideDaughter, SideLantern2, SideHunter, SideFootprints, SideSnow, SideBlades, SideCamp, SideBlind, SideThread, SideDecoy, SideTrap, SideShade, SideFortressRoad, SideWagons, SideChains, SideExecution, SideArmy, SideBlacksmith, SideSiege, SideGoroHunt, SideGate, SideGoroEnd, SideDrowned, SideVoices, SideSunken, SideHunters, SidePatrol, SideForest, SideFortress, SideMountain })
                 if (!list.Exists(s => s.path == p)) list.Add(new EditorBuildSettingsScene(p, true));
             EditorBuildSettings.scenes = list.ToArray();
             AssetDatabase.SaveAssets();
@@ -1178,13 +1188,17 @@ namespace Emberline.EditorTools
             }
 
             /// <summary>A guarded piece of a key: the fight bars the way, the piece lies behind it.</summary>
-            public Journey Piece(string banner, params EnemyKind[] foes)
+            public Journey Piece(string banner, params EnemyKind[] foes) => Clue(null, banner, foes);
+
+            /// <summary>A piece that goes by another name.</summary>
+            public Journey Clue(string label, string banner, params EnemyKind[] foes)
             {
                 Fight(banner, true, true, false, foes);
                 Road(8f);
                 var gem = _w.Box("KeyPiece", new Vector3(_x - 5f, Y + 0.9f, 0f), new Vector3(0.5f, 0.5f, 0.15f), "Env_colorRed", collide: false);
                 var t = _w.Trigger($"Piece_{_x:0}", SectionTrigger.Kind.Collectible, _x - 5f, Y, 1.4f, 6f);
                 t.gate = gem; t.piece = true;
+                if (label != null) t.banner = label;
                 return this;
             }
 
@@ -1223,7 +1237,7 @@ namespace Emberline.EditorTools
             }
 
             /// <summary>A stretch that must be crossed before an unseen clock runs out.</summary>
-            public Journey Timed(float seconds, System.Action<Journey> road)
+            public Journey Timed(float seconds, System.Action<Journey> road, bool tide = false)
             {
                 Mark();
                 var clock = new GameObject($"Deadline_{_x:0}");
@@ -1233,6 +1247,15 @@ namespace Emberline.EditorTools
                 Road(8f);
                 road(this);
                 d.to = _x;
+                if (tide)
+                {
+                    // Dark water under the road that climbs over it as the tide closes.
+                    var sheet = _w.Box("Tide", new Vector3((d.from + d.to) * 0.5f, Y - 2.6f, 1f),
+                        new Vector3(d.to - d.from + 8f, 0.3f, 9f), "Env_stoneDark", collide: false);
+                    d.water = sheet.transform;
+                    d.startText = "THE TIDE IS COMING IN — CROSS"; d.midText = "KNEE DEEP BEHIND YOU";
+                    d.lastText = "THE ROAD IS ALMOST GONE"; d.lateText = "THE WATER TAKES YOU";
+                }
                 return Road(4f);
             }
 
@@ -1690,6 +1713,70 @@ namespace Emberline.EditorTools
             .Rocks().Climb().Gap()
             .Boss(EnemyKind.Chief, "goro", "GORO", "GORO", "goro_twice", true, 1.5f, "goro_pride")
             .End("goro_death", "GorosEnd", 271, "stump_old", "qn_pine_4", "stump_round");
+
+        // ---------------------------------------------------- chapter 5, missions 41-45
+
+        /// <summary>41: the road floods twice while he is on it.</summary>
+        private static Vector3 DrownedRoad(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("CARTS UNTOUCHED. EVERY LANTERN GONE.").Gap()
+            .Fight("SCAVENGERS ON THE ROAD", false, false, false, EnemyKind.PikeGuard, EnemyKind.Bandit)
+            .Timed(24f, j => j.Gap().Bridge().Climb(null, true).Gap(), true)
+            .Scene("road41_voices")
+            .Fight("THE HIGH GROUND IS TAKEN", true, false, true, EnemyKind.PikeGuard, EnemyKind.Assassin)
+            .Rocks().Bridge()
+            .Timed(24f, j => j.Bridge().Gap().Climb().Gap(), true)
+            .Fight("ON THE FAR BANK", false, true, false, EnemyKind.Shade, EnemyKind.RaiderAxe)
+            .Climb(null, true)
+            .End("road41_end", "DrownedRoad", 277, "stump_old", "qn_pine_5", "stump_round");
+
+        /// <summary>42: three voices, each answered by something, before the camp shows itself.</summary>
+        private static Vector3 VoicesInTheFog(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("A VOICE. WHERE IT WAS, NOT WHERE IT IS.").Gap()
+            .Clue("VOICE FOUND", "SOMETHING ANSWERED IT", EnemyKind.Shade, EnemyKind.Shade)
+            .Climb(null, true).Bridge().Rocks()
+            .Clue("VOICE FOUND", "THE SECOND VOICE", EnemyKind.Shade, EnemyKind.Assassin)
+            .Gap().Ridge("SHAPES ABOVE THE FOG", 2).Climb().Bridge()
+            .Clue("VOICE FOUND", "THE LAST VOICE", EnemyKind.Shade, EnemyKind.Shade, EnemyKind.Shade)
+            .Barred("VOICES", "THE CAMP IS HERE").Scene("fog_camp").Climb(null, true).Gap()
+            .End("fog_end", "VoicesInTheFog", 281, "qn_pine_4", "stump_old", "qn_pine_5");
+
+        /// <summary>43: search the shallows against the water, until what lives in the deep stands up.</summary>
+        private static Vector3 SunkenCamp(Transform root) => new Journey(root, "Env_stoneDark", "Env_dirtDark")
+            .Note("HALF A CAMP. THE REST IS UNDER.").Gap()
+            .Clue("RECORD FOUND", "THE WATCH THAT DROWNED", EnemyKind.Shade, EnemyKind.Shade)
+            .Timed(22f, j => j.Bridge().Gap().Climb(null, true), true)
+            .Clue("RECORD FOUND", "THE COMMANDER'S HUT", EnemyKind.Shade, EnemyKind.RaiderAxe)
+            .Scene("sunken_daigo").Rocks().Bridge().Gap().Climb()
+            .Barred("RECORDS", "THE LAST RECORD LIES BEYOND")
+            .Boss(EnemyKind.EliteWarrior, "drownedguardian", "DROWNED GUARDIAN", "WHAT THE DEEP KEPT", "sunken_deep", true)
+            .Note("NOT A PRISONER. A LOCK.")
+            .End("sunken_end", "SunkenCamp", 283, "stump_round", "stump_old", "qn_pine_5");
+
+        /// <summary>44: killers closer than he can see, from the road, the roofs and behind.</summary>
+        private static Vector3 MarshHunters(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("THE FOG IS FULL OF THEM").Gap()
+            .Hold("AMBUSH", "FROM BEHIND", false,
+                new[] { EnemyKind.Assassin, EnemyKind.Assassin }, new[] { EnemyKind.Assassin, EnemyKind.RogueNinja })
+            .Climb(null, true).Bridge()
+            .Sneak("TURN IT ROUND ON THEM", true, EnemyKind.Assassin, EnemyKind.Ranged, EnemyKind.Assassin)
+            .Scene("hunters_tsuru").Blades().Ridge("BOWS YOU CANNOT SEE", 3).Gap().Climb().Rocks()
+            .Hold("THE FOG THINS", "THE LAST OF THEM", false,
+                new[] { EnemyKind.RogueNinja, EnemyKind.Assassin, EnemyKind.Assassin }, new[] { EnemyKind.RogueNinja, EnemyKind.EliteWarrior })
+            .Climb(null, true).Note("A KUROGANE CREST")
+            .End("hunters_end", "MarshHunters", 293, "qn_pine_4", "qn_pine_5", "stump_old");
+
+        /// <summary>45: follow the bodies to what made them.</summary>
+        private static Vector3 MissingPatrol(Transform root) => new Journey(root, "Env_grass", "Env_dirtDark")
+            .Note("A HELMET. NO CUT ON IT.").Gap()
+            .Note("THEIR PIKES ALL POINT INWARD")
+            .Fight("THE FIRST OF WHAT DID IT", false, false, false, EnemyKind.Shade, EnemyKind.Shade)
+            .Climb(null, true).Bridge().Note("TWO MORE. THEY RAN.").Rocks()
+            .Sneak("STILL STANDING OVER THEM", true, EnemyKind.Shade, EnemyKind.Shade)
+            .Gap().Climb().Bridge().Note("THE LAST OF THE PATROL")
+            .Fight("THE MARSH CLOSES", true, false, false, EnemyKind.Shade, EnemyKind.Shade, EnemyKind.Shade)
+            .Scene("patrol_last").Climb(null, true).Gap()
+            .Boss(EnemyKind.Shade, "", "WHISPER", "WHAT STOPPED THEM", "", true, 5f, "", 7f)
+            .End("patrol_end", "MissingPatrol", 307, "stump_old", "qn_pine_4", "stump_round");
 
         private static Vector3 ForestJourney(Transform root)
         {
