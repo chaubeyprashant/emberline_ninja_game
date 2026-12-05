@@ -121,7 +121,7 @@ namespace Emberline.EditorTools
             var failed = 0;
             void Fail(string m) { failed++; Debug.LogError("[HUD] FAIL " + m); }
 
-            foreach (var (w, h) in new[] { (2400, 1080), (1440, 1080) })
+            foreach (var (w, h) in new[] { (2400, 1080), (1920, 1080), (1600, 720), (1440, 1080) })
             foreach (var side in new[] { false, true })
             {
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -171,6 +171,21 @@ namespace Emberline.EditorTools
                 Canvas.ForceUpdateCanvases();
 
                 var root = Get<RectTransform>("_screenRoot");
+                void Tap(string name)
+                {
+                    foreach (var trigger in root.GetComponentsInChildren<UnityEngine.EventSystems.EventTrigger>())
+                        if (trigger.name == name)
+                            foreach (var e in trigger.triggers)
+                                if (e.eventID == UnityEngine.EventSystems.EventTriggerType.PointerDown) e.callback.Invoke(null);
+                }
+                if (side)
+                {
+                    foreach (var hidden in new[] { "Cb_CLEAVE", "Cb_KUNAI", "Cb_SURGE", "Cb_TARGET" })
+                        if (root.Find(hidden).gameObject.activeSelf) Fail(hidden + " showing with the cluster closed");
+                    Save($"Logs/hud_side_{w}x{h}.png");
+                    Tap("Cb_MORE");
+                    Canvas.ForceUpdateCanvases();
+                }
                 var controls = new System.Collections.Generic.List<RectTransform>();
                 foreach (var fx in root.GetComponentsInChildren<UI.UiKit.TouchFx>())
                     controls.Add((RectTransform)fx.transform);
@@ -229,14 +244,25 @@ namespace Emberline.EditorTools
                 }
                 Core.EmberInput.ResetHeld();
 
-                var file = $"Logs/hud_{(side ? "side" : "free")}_{w}x{h}.png";
-                cam.Render();
-                RenderTexture.active = rt;
-                var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
-                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-                tex.Apply();
-                RenderTexture.active = null;
-                System.IO.File.WriteAllBytes(file, tex.EncodeToPNG());
+                var file = $"Logs/hud_{(side ? "side_open" : "free")}_{w}x{h}.png";
+                Save(file);
+                void Save(string path)
+                {
+                    cam.Render();
+                    RenderTexture.active = rt;
+                    var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+                    tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                    tex.Apply();
+                    RenderTexture.active = null;
+                    System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+                }
+                if (side)
+                {
+                    Core.EmberInput.SetCleaveHeld(true);
+                    Tap("Cb_MORE");
+                    if (Flag("_cleaveHeld")) Fail("closing the cluster left cleave held");
+                    if (root.Find("Cb_CLEAVE").gameObject.activeSelf) Fail("cluster did not close");
+                }
 
                 if (controls.Find(x => x.name == "Pause") is { } pause)
                 {

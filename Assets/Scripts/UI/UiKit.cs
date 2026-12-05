@@ -271,6 +271,13 @@ namespace Emberline.UI
                         Mathf.Min(Seg(q, new Vector2(0.45f, -0.18f), new Vector2(0f, -0.7f), 0.08f),
                             Seg(q, new Vector2(0f, 0.4f), new Vector2(0f, -0.38f), 0.07f)));
                 }
+                case "more": // four pips
+                {
+                    var q = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y));
+                    return Mathf.Min((q - new Vector2(0.48f, 0f)).magnitude, (q - new Vector2(0f, 0.48f)).magnitude) - 0.15f;
+                }
+                case "close":
+                    return Seg(new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y)), Vector2.zero, new Vector2(0.45f, 0.45f), 0.09f);
                 case "pause":
                     return Seg(new Vector2(Mathf.Abs(p.x), p.y), new Vector2(0.28f, -0.5f), new Vector2(0.28f, 0.5f), 0.14f);
                 default: // target: ring, ticks, pip
@@ -398,10 +405,12 @@ namespace Emberline.UI
             public Image glow, cooldown;
             public Color accent;
             public float rest = 0.16f;
+            public float peak = 0.95f;
             private float _press, _ready, _lastCd;
             private bool _held, _dirty = true;
 
             public void Press() { _press = 1f; _dirty = true; }
+            public void Release() { _held = false; _press = _ready = 0f; _dirty = true; transform.localScale = Vector3.one; }
             public void Hold(bool held) { if (held) _press = 1f; _held = held; _dirty = true; }
 
             private void Update()
@@ -415,11 +424,26 @@ namespace Emberline.UI
                 _ready = Mathf.Max(0f, _ready - dt * 2.5f);
                 var lit = Mathf.Max(_held ? 0.8f : 0f, Mathf.Max(_press, _ready));
                 if (glow != null)
-                    glow.color = new Color(accent.r, accent.g, accent.b, Mathf.Lerp(rest, 0.95f, lit));
+                    glow.color = new Color(accent.r, accent.g, accent.b, Mathf.Lerp(rest, peak, lit));
                 var s = 1f - 0.08f * Mathf.Max(_press, _held ? 0.7f : 0f) + 0.06f * _ready;
                 transform.localScale = new Vector3(s, s, 1f);
                 _dirty = _press > 0f || _ready > 0f;
             }
+        }
+
+        /// <summary>Resize a round control and the layers drawn on it.</summary>
+        public static void Resize(RectTransform control, float size)
+        {
+            control.sizeDelta = Vector2.one * size;
+            foreach (RectTransform layer in control)
+                layer.sizeDelta = layer.name switch
+                {
+                    "Glow" => Vector2.one * (size * 1.36f),
+                    "Ring" or "Cd" => Vector2.one * size,
+                    "Charge" => Vector2.one * (size + 12f),
+                    "Icon" => Vector2.one * (size * 0.5f),
+                    _ => layer.sizeDelta,
+                };
         }
 
         /// <summary>A round touch control. The root image is the tinted face and takes the touch.</summary>

@@ -153,40 +153,180 @@ namespace Emberline.UI
         private RectTransform _sidePad, _results;
         private float _sideDir;
 
-        /// <summary>Side view: left, right and block buttons in place of the stick.</summary>
+        /// <summary>Side view: arrows in place of the stick, and the compact combat layout.</summary>
         private void UpdateSideControls()
         {
             var want = _screen == Screen.Hud && Sections.SideScroll.Mapping && !Sections.SectionRuntime.ShowResults;
             if (!want)
             {
                 if (_sidePad != null) { Destroy(_sidePad.gameObject); _sidePad = null; _sideDir = 0f; EmberInput.SetBlockHeld(false); }
+                // Leaving the side view mid-screen: hand the 3D mode its own buttons back.
+                if (_compact && _screen == Screen.Hud && !Sections.SideScroll.Mapping) { _compact = false; RebuildCombatButtons(); }
             }
             else if (_sidePad == null)
             {
+                _compact = true;
+                RebuildCombatButtons();
                 _sidePad = UiKit.Group(_screenRoot, "SidePad");
-                var bl = new Vector2(0f, 0f);
-                Plate(_sidePad, "Track", bl, new Vector2(214, 132), new Vector2(334, 150), 0.34f);
-                Hold("left", bl, new Vector2(134, 132), 134, down => _sideDir = down ? -1f : _sideDir < 0f ? 0f : _sideDir);
-                Hold("right", bl, new Vector2(294, 132), 134, down => _sideDir = down ? 1f : _sideDir > 0f ? 0f : _sideDir);
-                Hold("block", new Vector2(1f, 0f), new Vector2(-436, 104), 108, EmberInput.SetBlockHeld);
+                var bl = Vector2.zero;
+                var br = new Vector2(1f, 0f);
+                Hold("left", bl, new Vector2(108, 108), 108, down => _sideDir = down ? -1f : _sideDir < 0f ? 0f : _sideDir);
+                Hold("right", bl, new Vector2(236, 108), 108, down => _sideDir = down ? 1f : _sideDir > 0f ? 0f : _sideDir);
+                var block = Hold("block", br, new Vector2(-248, 90), 98, EmberInput.SetBlockHeld);
+                Compact((RectTransform)block.transform, "BLOCK", br, new Vector2(-248, 90), 98, SideFace, SideLine);
+                _blockImg = block;
+                _blockCd = Sweep(block.transform, 98);
+                block.GetComponent<UiKit.TouchFx>().cooldown = _blockCd;
+                CompactCombatButtons();
             }
             UpdateResults();
         }
 
-        private void Hold(string icon, Vector2 anchor, Vector2 pos, float size, System.Action<bool> held)
+        private Image Hold(string icon, Vector2 anchor, Vector2 pos, float size, System.Action<bool> held)
         {
             var img = UiKit.RoundControl(_sidePad, "Hold_" + icon, anchor, pos, size,
-                new Color(UiKit.Glass.r + 0.065f, UiKit.Glass.g + 0.065f, UiKit.Glass.b + 0.07f, 0.7f),
-                UiKit.Rim, icon, 0.12f, out var fx);
+                SideFace, UiKit.EmberBright, icon, 0f, out var fx);
+            if (icon != "block") Compact((RectTransform)img.transform, null, anchor, pos, size, SideFace, SideLine);
             var trigger = img.gameObject.AddComponent<EventTrigger>();
-            foreach (var (id, on) in new[] { (EventTriggerType.PointerDown, true), (EventTriggerType.PointerUp, false),
-                         (EventTriggerType.PointerExit, false) })
+            void On(EventTriggerType id, System.Action<BaseEventData> act)
             {
                 var e = new EventTrigger.Entry { eventID = id };
-                var value = on;
-                e.callback.AddListener(_ => { fx.Hold(value); held(value); });
+                e.callback.AddListener(data => act(data));
                 trigger.triggers.Add(e);
             }
+            void Set(bool value) { fx.Hold(value); held(value); }
+            On(EventTriggerType.PointerDown, _ => Set(true));
+            On(EventTriggerType.PointerUp, _ => Set(false));
+            On(EventTriggerType.PointerExit, _ => Set(false));
+            if (icon != "block")
+                // A thumb sliding from one arrow to the other turns round without lifting.
+                On(EventTriggerType.PointerEnter, data =>
+                {
+                    if (data is PointerEventData p && p.pointerId >= 0 && p.pointerPress != null
+                        && p.pointerPress != img.gameObject && p.pointerPress.name.StartsWith("Hold_")) Set(true);
+                });
+            return img;
+        }
+
+        // ---------------------------------------------------- compact side layout
+
+        private bool _compact, _clusterOpen;
+        private Image _blockImg, _blockCd, _moreRing, _moreIcon;
+        private TMP_Text _moreTag;
+        private static readonly Color SideFace = new(0.045f, 0.055f, 0.075f, 0.58f);
+        private static readonly Color SideStrike = new(0.52f, 0.19f, 0.08f, 0.82f);
+        private static readonly Color SideLine = new(0.82f, 0.86f, 0.92f, 0.38f);
+        private static readonly string[] ClusterVerbs = { "CLEAVE", "KUNAI", "SURGE", "TARGET" };
+
+        /// <summary>Four verbs under the thumb; the rest fold behind one small button.</summary>
+        private void CompactCombatButtons()
+        {
+            if (_screenRoot.Find("Cb_STRIKE") == null) return;
+            var br = new Vector2(1f, 0f);
+            void Place(string verb, string tag, Vector2 pos, float size, Color face, Color line, Vector2? anchor = null)
+                => Compact((RectTransform)_screenRoot.Find("Cb_" + verb), tag, anchor ?? br, pos, size, face, line);
+            Place("STRIKE", "STRIKE", new Vector2(-108, 110), 136, SideStrike, UiKit.EmberBright);
+            Place("FLICKER", "DODGE", new Vector2(-224, 212), 98, SideFace, SideLine);
+            Place("JUMP", null, new Vector2(-96, 252), 98, SideFace, SideLine);
+            Place("CLEAVE", "CLEAVE", new Vector2(-352, 190), 80, SideFace, SideLine);
+            Place("KUNAI", "KUNAI", new Vector2(-340, 288), 80, SideFace, SideLine);
+            Place("SURGE", $"SEN {SenGates.SurgeCost:0}", new Vector2(-236, 326), 80, SideFace, SideLine);
+            Place("TARGET", "TARGET", new Vector2(-450, 128), 68, SideFace, SideLine);
+            Place("CROUCH", "CROUCH", new Vector2(352, 84), 74, SideFace, SideLine, Vector2.zero);
+
+            // JUMP's own caption is its label, so it can name the contextual verb.
+            var jump = (RectTransform)_jumpImg.transform;
+            Lift(jump, 98);
+            var cap = _jumpCaption.rectTransform;
+            cap.anchorMin = cap.anchorMax = new Vector2(0.5f, 0.5f);
+            cap.anchoredPosition = new Vector2(0, -25);
+            cap.sizeDelta = new Vector2(84, 16);
+            _jumpCaption.fontSize = 12f;
+            _jumpCaption.text = "JUMP";
+            _jumpVerb = null; // forces the next update to restate the verb
+
+            var more = UiKit.RoundControl(_sidePad, "Cb_MORE", br, new Vector2(-362, 80), 76,
+                SideFace, UiKit.EmberBright, "more", 0f, out var fx);
+            Compact((RectTransform)more.transform, "MORE", br, new Vector2(-362, 80), 76, SideFace, SideLine);
+            _moreRing = more.transform.Find("Ring").GetComponent<Image>();
+            _moreIcon = more.transform.Find("Icon").GetComponent<Image>();
+            _moreTag = more.transform.Find("Tag").GetComponent<TMP_Text>();
+            var down = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+            down.callback.AddListener(_ => { fx.Press(); SetCluster(!_clusterOpen); });
+            more.gameObject.AddComponent<EventTrigger>().triggers.Add(down);
+            SetCluster(_clusterOpen);
+        }
+
+        private void SetCluster(bool open)
+        {
+            _clusterOpen = open;
+            // A folded button never hears its finger lift, so let go for it.
+            if (!open) EmberInput.SetCleaveHeld(false);
+            foreach (var verb in ClusterVerbs)
+            {
+                var t = _screenRoot.Find("Cb_" + verb);
+                if (t == null) continue;
+                if (!open) t.GetComponent<UiKit.TouchFx>().Release();
+                t.gameObject.SetActive(open);
+            }
+            _moreIcon.sprite = UiKit.Icon(open ? "close" : "more");
+            _moreTag.text = open ? "CLOSE" : "MORE";
+            _moreRing.color = open ? UiKit.EmberBright : SideLine;
+        }
+
+        private static void Compact(RectTransform rt, string tag, Vector2 anchor, Vector2 pos, float size,
+            Color face, Color line)
+        {
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.anchoredPosition = pos;
+            UiKit.Resize(rt, size);
+            rt.GetComponent<Image>().color = face;
+            rt.Find("Ring").GetComponent<Image>().color = line;
+            var fx = rt.GetComponent<UiKit.TouchFx>();
+            fx.accent = UiKit.EmberBright;
+            fx.rest = 0f;
+            fx.peak = 0.45f;
+            fx.glow.color = Color.clear;
+            if (rt.GetComponent<Shadow>() == null)
+            {
+                var shadow = rt.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0f, 0f, 0f, 0.35f);
+                shadow.effectDistance = new Vector2(0f, -3f);
+            }
+            if (tag == null) return;
+            Lift(rt, size);
+            var label = UiKit.Label(rt, tag, size > 120f ? 11 : 9, UiKit.Pale, new Vector2(0.5f, 0.5f),
+                new Vector2(0, -size * 0.255f), new Vector2(size - 14f, 16));
+            label.name = "Tag";
+        }
+
+        /// <summary>Raise the glyph to leave room for the word under it.</summary>
+        private static void Lift(RectTransform rt, float size)
+        {
+            var icon = (RectTransform)rt.Find("Icon");
+            if (icon == null) return;
+            icon.sizeDelta = Vector2.one * (size * 0.4f);
+            icon.anchoredPosition = new Vector2(0, size * 0.09f);
+        }
+
+        /// <summary>Throw the combat buttons away and build them afresh, keeping their draw order.</summary>
+        private void RebuildCombatButtons()
+        {
+            var first = _screenRoot.Find("Cb_STRIKE");
+            if (first == null) return;
+            var index = first.GetSiblingIndex();
+            var old = new System.Collections.Generic.List<Transform>();
+            foreach (Transform c in _screenRoot) if (c.name.StartsWith("Cb_")) old.Add(c);
+            foreach (var c in old)
+            {
+                c.gameObject.SetActive(false);
+                c.SetParent(null, false);
+                if (Application.isPlaying) Destroy(c.gameObject); else DestroyImmediate(c.gameObject);
+            }
+            BuildCombatButtons();
+            var fresh = new System.Collections.Generic.List<Transform>();
+            foreach (Transform c in _screenRoot) if (c.name.StartsWith("Cb_")) fresh.Add(c);
+            foreach (var c in fresh) c.SetSiblingIndex(index++);
         }
 
         private void UpdateResults()
@@ -2342,15 +2482,7 @@ namespace Emberline.UI
                         trigger.triggers.Add(up);
                     }
                 }
-                // Cooldown sweep (radial fill) over the whole control.
-                var cdRt = UiKit.Rect(img.transform, "Cd", new Vector2(0.5f, 0.5f), Vector2.zero,
-                    new Vector2(size, size));
-                var cd = UiKit.Img(cdRt, UiKit.Disc, new Color(0.01f, 0.02f, 0.05f, 0.72f));
-                cd.type = Image.Type.Filled;
-                cd.fillMethod = Image.FillMethod.Radial360;
-                cd.fillOrigin = (int)Image.Origin360.Top;
-                cd.fillClockwise = false;
-                cd.fillAmount = 0f;
+                var cd = Sweep(img.transform, size);
                 fx.cooldown = cd;
                 return cd;
             }
@@ -2393,6 +2525,19 @@ namespace Emberline.UI
             CombatButton("CROUCH", new Vector2(-520, 204), 82, steel, UiKit.Rim,
                 () => EmberInput.SetCrouchHeld(true), held => EmberInput.SetCrouchHeld(held));
             CombatButton("TARGET", new Vector2(-366, 368), 74, steel, UiKit.Rim, EmberInput.PressCycleTarget);
+        }
+
+        /// <summary>Cooldown sweep (radial fill) over a whole control.</summary>
+        private static Image Sweep(Transform control, float size)
+        {
+            var cd = UiKit.Img(UiKit.Rect(control, "Cd", new Vector2(0.5f, 0.5f), Vector2.zero,
+                new Vector2(size, size)), UiKit.Disc, new Color(0.01f, 0.02f, 0.05f, 0.72f));
+            cd.type = Image.Type.Filled;
+            cd.fillMethod = Image.FillMethod.Radial360;
+            cd.fillOrigin = (int)Image.Origin360.Top;
+            cd.fillClockwise = false;
+            cd.fillAmount = 0f;
+            return cd;
         }
 
         private static readonly Color CleaveFace = new(0.34f, 0.13f, 0.12f, 0.74f);
@@ -2441,7 +2586,9 @@ namespace Emberline.UI
                 _surgeCharge.fillAmount = Mathf.Clamp01(_gates.Sen / SenGates.SurgeCost);
                 _surgeGlow.color = ready
                     ? new Color(0.68f, 0.27f, 0.1f, 0.74f + Mathf.PingPong(Time.time * 0.6f, 0.2f))
-                    : new Color(UiKit.Glass.r, UiKit.Glass.g, UiKit.Glass.b, 0.6f);
+                    : _compact ? SideFace : new Color(UiKit.Glass.r, UiKit.Glass.g, UiKit.Glass.b, 0.6f);
+                if (_compact && _moreRing != null && !_clusterOpen)
+                    _moreRing.color = ready ? UiKit.EmberBright : SideLine; // Surge is waiting inside
             }
 
             if (_combat != null)
@@ -2453,7 +2600,13 @@ namespace Emberline.UI
                 if (_cleaveImg != null)
                     _cleaveImg.color = _combat.Deflecting
                         ? new Color(0.86f, 0.82f, 0.72f, 0.92f)
+                        : _compact ? SideFace
                         : new Color(CleaveFace.r, CleaveFace.g, CleaveFace.b, _combat.DeflectCd01 > 0f ? 0.45f : CleaveFace.a);
+                if (_compact && _blockImg != null)
+                {
+                    _blockImg.color = _combat.Deflecting ? new Color(0.86f, 0.82f, 0.72f, 0.85f) : SideFace;
+                    _blockCd.fillAmount = _combat.DeflectCd01;
+                }
             }
             if (_motor != null)
             {
@@ -2476,6 +2629,7 @@ namespace Emberline.UI
                     });
                     var live = interact || kind != Player.TraversalKind.None;
                     _jumpImg.color = live ? new Color(0.68f, 0.3f, 0.12f, 0.86f)
+                        : _compact ? SideFace
                         : new Color(UiKit.Glass.r + 0.065f, UiKit.Glass.g + 0.065f, UiKit.Glass.b + 0.07f, 0.68f);
                     if (_jumpCaption != null)
                         _jumpCaption.text = interact ? verb : kind switch
@@ -2483,7 +2637,7 @@ namespace Emberline.UI
                             Player.TraversalKind.Vault => "VAULT",
                             Player.TraversalKind.Mantle => "CLIMB",
                             Player.TraversalKind.Grab => _motor.Hanging ? "PULL UP" : "GRAB",
-                            _ => "",
+                            _ => _compact ? "JUMP" : "",
                         };
                 }
             }
