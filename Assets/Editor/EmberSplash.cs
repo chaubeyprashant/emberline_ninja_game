@@ -10,30 +10,24 @@ namespace Emberline.EditorTools
 {
     /// <summary>
     /// The launch splash: Emberline's key art and title instead of the "Made with
-    /// Unity" card.
-    ///
-    /// <para>
-    /// Unity 6 lets every plan turn the Unity logo off, so the splash is just
-    /// our own logo on the key art's night-navy. <see cref="Build"/> renders that
-    /// logo from <c>Assets/Icon.png</c> and the game's own display font — like the
-    /// rest of the project it is generated, not hand-made in an image editor — and
-    /// <see cref="Apply"/> wires it into PlayerSettings. The APK build calls
-    /// <see cref="Apply"/> so a build can never ship the Unity card by accident.
-    /// </para>
+    /// Unity" card. <see cref="Build"/> sets the game's display font over the art's
+    /// empty left side and <see cref="Apply"/> wires it into PlayerSettings. The APK
+    /// build calls <see cref="Apply"/> so a build can never ship the Unity card.
     /// </summary>
     public static class EmberSplash
     {
-        private const string IconPath = "Assets/Icon.png";
+        private const string ArtPath = "Assets/Art/Splash/splash_art.png";
+        private const string ScreenPath = "Assets/Art/Splash/splash_screen.png";
         public const string LogoPath = "Assets/Art/Splash/splash_logo.png";
 
-        /// <summary>The deep navy of the key art's sky, so the logo sits seamlessly.</summary>
-        public static readonly Color Background = new(0.027f, 0.055f, 0.13f);
+        /// <summary>The dark of the key art's sky.</summary>
+        public static readonly Color Background = new(0.12f, 0.11f, 0.12f);
 
         private static readonly Color Ember = new(0.96f, 0.49f, 0.22f);
         private static readonly Color Pale = new(0.72f, 0.76f, 0.84f);
-        private const int W = 1200, H = 1000;
+        private const int W = 2000, H = 1116;
 
-        /// <summary>Render the splash logo, then apply it. Run WITHOUT -nographics.</summary>
+        /// <summary>Render the splash screen, then apply it. Run WITHOUT -nographics.</summary>
         [MenuItem("Emberline/Build Splash Screen")]
         public static void Build()
         {
@@ -52,25 +46,29 @@ namespace Emberline.EditorTools
             canvas.planeDistance = 1f;
             var root = (RectTransform)canvas.transform;
 
-            // Key art, framed exactly as the launcher icon is.
-            var art = Rect<RawImage>(root, "Art", new Vector2(0f, 150f), new Vector2(620f, 620f));
-            art.texture = IconWithoutCorners();
+            var art = Rect<RawImage>(root, "Art", Vector2.zero, new Vector2(W, H));
+            var source = new Texture2D(2, 2);
+            source.LoadImage(File.ReadAllBytes(ArtPath));
+            art.texture = source;
 
-            var title = Rect<TextMeshProUGUI>(root, "Title", new Vector2(0f, -268f), new Vector2(1150f, 190f));
+            // Title in the empty sky, kept clear of the edges that wide and square screens crop.
+            var title = Rect<TextMeshProUGUI>(root, "Title", new Vector2(-450f, 205f), new Vector2(640f, 170f));
             title.font = UiKit.DisplayFont;
             title.text = "EMBERLINE";
-            title.fontSize = 150f;
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 60f;
+            title.fontSizeMax = 150f;
             title.characterSpacing = 6f;
             title.color = Ember;
             title.alignment = TextAlignmentOptions.Center;
 
-            var rule = Rect<Image>(root, "Rule", new Vector2(0f, -372f), new Vector2(240f, 4f));
+            var rule = Rect<Image>(root, "Rule", new Vector2(-450f, 105f), new Vector2(240f, 4f));
             rule.color = new Color(Ember.r, Ember.g, Ember.b, 0.6f);
 
-            var studio = Rect<TextMeshProUGUI>(root, "Studio", new Vector2(0f, -420f), new Vector2(1150f, 60f));
+            var studio = Rect<TextMeshProUGUI>(root, "Studio", new Vector2(-450f, 55f), new Vector2(640f, 60f));
             studio.font = UiKit.HeadingFont;
             studio.text = "ERGEBINS TECHNOLOGIES";
-            studio.fontSize = 38f;
+            studio.fontSize = 30f;
             studio.characterSpacing = 14f;
             studio.color = Pale;
             studio.alignment = TextAlignmentOptions.Center;
@@ -87,114 +85,65 @@ namespace Emberline.EditorTools
             RenderTexture.active = null;
             cam.targetTexture = null;
 
-            Directory.CreateDirectory(Path.GetDirectoryName(LogoPath));
-            File.WriteAllBytes(LogoPath, tex.EncodeToPNG());
+            File.WriteAllBytes(ScreenPath, tex.EncodeToPNG());
             Object.DestroyImmediate(tex);
+            Object.DestroyImmediate(source);
             rt.Release();
+
+            // Unity only holds the splash while a logo is up: give it an empty one.
+            var blank = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+            blank.SetPixels32(new Color32[64]);
+            File.WriteAllBytes(LogoPath, blank.EncodeToPNG());
+            Object.DestroyImmediate(blank);
+            AssetDatabase.ImportAsset(ScreenPath);
             AssetDatabase.ImportAsset(LogoPath);
-            Debug.Log($"[Emberline] Splash logo rendered to {LogoPath}");
+            Debug.Log($"[Emberline] Splash screen rendered to {ScreenPath}");
 
             Apply();
             AssetDatabase.SaveAssets();
             if (Application.isBatchMode) EditorApplication.Exit(0);
         }
 
-        /// <summary>Show only our logo on navy; the Unity logo is off.</summary>
+        /// <summary>Show our key art full screen; the Unity logo is off.</summary>
         public static void Apply()
         {
-            if (AssetImporter.GetAtPath(LogoPath) is TextureImporter ti &&
-                (ti.textureType != TextureImporterType.Sprite || ti.mipmapEnabled ||
-                 ti.spriteImportMode != SpriteImportMode.Single))
-            {
-                ti.textureType = TextureImporterType.Sprite;
-                ti.spriteImportMode = SpriteImportMode.Single;
-                ti.mipmapEnabled = false;
-                ti.alphaIsTransparency = false;
-                ti.maxTextureSize = 2048;
-                ti.textureCompression = TextureImporterCompression.CompressedHQ;
-                ti.SaveAndReimport();
-            }
+            AsSprite(ScreenPath, false);
+            AsSprite(LogoPath, true);
 
             var logo = AssetDatabase.LoadAssetAtPath<Sprite>(LogoPath);
-            if (logo == null)
+            var screen = AssetDatabase.LoadAssetAtPath<Sprite>(ScreenPath);
+            if (logo == null || screen == null)
             {
-                Debug.LogWarning($"[Emberline] No splash logo at {LogoPath} - run Emberline/Build Splash Screen.");
+                Debug.LogWarning($"[Emberline] No splash art at {ScreenPath} - run Emberline/Build Splash Screen.");
                 return;
             }
 
             PlayerSettings.SplashScreen.show = true;
             PlayerSettings.SplashScreen.showUnityLogo = false;
-            PlayerSettings.SplashScreen.background = null;
+            PlayerSettings.SplashScreen.background = screen;
+            PlayerSettings.SplashScreen.blurBackgroundImage = false;
             PlayerSettings.SplashScreen.backgroundColor = Background;
-            // Overlay tints the logo toward the background colour; the logo
-            // already carries that colour, so leave it untouched.
+            // The overlay would wash the art out; it already is dark.
             PlayerSettings.SplashScreen.overlayOpacity = 0f;
-            PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Dolly;
+            PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Static; // a zoom would push the title off
             PlayerSettings.SplashScreen.drawMode = PlayerSettings.SplashScreen.DrawMode.AllSequential;
             PlayerSettings.SplashScreen.logos = new[] { PlayerSettings.SplashScreenLogo.Create(2.5f, logo) };
-            Debug.Log("[Emberline] Splash: Emberline logo on navy, Unity logo off");
+            Debug.Log("[Emberline] Splash: key art full screen, Unity logo off");
         }
 
-        /// <summary>
-        /// The launcher icon with its white corner matte made transparent. Icon.png
-        /// is a rounded card on an opaque white square, which on the navy splash
-        /// read as a white box around the art. Flood-filled from the four corners
-        /// so the card's own light pixels (the moon) are never touched.
-        /// </summary>
-        private static Texture2D IconWithoutCorners()
+        private static void AsSprite(string path, bool transparent)
         {
-            var src = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
-            if (src == null) return null;
-
-            // Read through a RenderTexture so the icon's importer settings stay as they are.
-            var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32,
-                RenderTextureReadWrite.sRGB);
-            Graphics.Blit(src, rt);
-            var prev = RenderTexture.active;
-            RenderTexture.active = rt;
-            var tex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false);
-            tex.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0);
-            RenderTexture.active = prev;
-            RenderTexture.ReleaseTemporary(rt);
-
-            var px = tex.GetPixels32();
-            int w = tex.width, h = tex.height;
-            var cleared = new bool[px.Length];
-            var visited = new bool[px.Length];
-            var stack = new System.Collections.Generic.Stack<int>();
-            stack.Push(0); stack.Push(w - 1); stack.Push((h - 1) * w); stack.Push(h * w - 1);
-            while (stack.Count > 0)
-            {
-                var i = stack.Pop();
-                if (i < 0 || i >= px.Length || visited[i]) continue;
-                visited[i] = true;
-                var c = px[i];
-                if (c.r < 200 || c.g < 200 || c.b < 200) continue;   // the card's edge
-                cleared[i] = true;
-                px[i].a = 0;
-                var x = i % w;
-                if (x > 0) stack.Push(i - 1);
-                if (x < w - 1) stack.Push(i + 1);
-                stack.Push(i - w);
-                stack.Push(i + w);
-            }
-
-            // Soften the anti-aliased rim: light pixels touching the cleared matte
-            // fade out in proportion to how white they are, so no pale fringe remains.
-            for (var i = 0; i < px.Length; i++)
-            {
-                if (cleared[i]) continue;
-                var x = i % w;
-                var touches = (x > 0 && cleared[i - 1]) || (x < w - 1 && cleared[i + 1]) ||
-                              (i >= w && cleared[i - w]) || (i + w < px.Length && cleared[i + w]);
-                if (!touches) continue;
-                var min = Mathf.Min(px[i].r, Mathf.Min(px[i].g, px[i].b));
-                if (min > 120) px[i].a = (byte)Mathf.Clamp((255 - min) * 3, 0, 255);
-            }
-
-            tex.SetPixels32(px);
-            tex.Apply();
-            return tex;
+            if (AssetImporter.GetAtPath(path) is not TextureImporter ti) return;
+            if (ti.textureType == TextureImporterType.Sprite && !ti.mipmapEnabled &&
+                ti.spriteImportMode == SpriteImportMode.Single && ti.alphaIsTransparency == transparent) return;
+            ti.textureType = TextureImporterType.Sprite;
+            ti.spriteImportMode = SpriteImportMode.Single;
+            ti.mipmapEnabled = false;
+            ti.alphaIsTransparency = transparent;
+            ti.npotScale = TextureImporterNPOTScale.None;
+            ti.maxTextureSize = 2048;
+            ti.textureCompression = TextureImporterCompression.CompressedHQ;
+            ti.SaveAndReimport();
         }
 
         private static T Rect<T>(RectTransform parent, string name, Vector2 pos, Vector2 size) where T : Component
