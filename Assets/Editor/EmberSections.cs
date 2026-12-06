@@ -83,6 +83,16 @@ namespace Emberline.EditorTools
         public const string SideSecondKey = "Assets/Scenes/Side_SecondKey.unity";
         public const string SideGuardian = "Assets/Scenes/Side_Guardian.unity";
         public const string SideTruth = "Assets/Scenes/Side_Truth.unity";
+        public const string SideBlade = "Assets/Scenes/Side_Blade.unity";
+        public const string SidePursuit = "Assets/Scenes/Side_Pursuit.unity";
+        public const string SideNoHonor = "Assets/Scenes/Side_NoHonor.unity";
+        public const string SideFallen = "Assets/Scenes/Side_Fallen.unity";
+        public const string SideMen = "Assets/Scenes/Side_Men.unity";
+        public const string SideDuelist = "Assets/Scenes/Side_Duelist.unity";
+        public const string SideMask = "Assets/Scenes/Side_Mask.unity";
+        public const string SideConfession = "Assets/Scenes/Side_Confession.unity";
+        public const string SideWarning = "Assets/Scenes/Side_Warning.unity";
+        public const string SideKurogane = "Assets/Scenes/Side_Kurogane.unity";
         public const string SideForest = "Assets/Scenes/Side_Forest.unity";
         public const string SideFortress = "Assets/Scenes/Side_Fortress.unity";
         public const string SideMountain = "Assets/Scenes/Side_Mountain.unity";
@@ -151,6 +161,16 @@ namespace Emberline.EditorTools
             EmberlineBootstrap.BuildSectionScene(SideSecondKey, EnvThemeId.Temple, TheSecondKey);
             EmberlineBootstrap.BuildSectionScene(SideGuardian, EnvThemeId.Temple, TheDrownedGuardian);
             EmberlineBootstrap.BuildSectionScene(SideTruth, EnvThemeId.Temple, TruthBeneath);
+            EmberlineBootstrap.BuildSectionScene(SideBlade, EnvThemeId.RainyBattlefield, TheBlackBlade);
+            EmberlineBootstrap.BuildSectionScene(SidePursuit, EnvThemeId.RainyBattlefield, ThePursuit);
+            EmberlineBootstrap.BuildSectionScene(SideNoHonor, EnvThemeId.Castle, NoHonor);
+            EmberlineBootstrap.BuildSectionScene(SideFallen, EnvThemeId.Village, TheFallenSoldier);
+            EmberlineBootstrap.BuildSectionScene(SideMen, EnvThemeId.Castle, KuroganesMen);
+            EmberlineBootstrap.BuildSectionScene(SideDuelist, EnvThemeId.Village, TheDuelist);
+            EmberlineBootstrap.BuildSectionScene(SideMask, EnvThemeId.Village, TheBrokenMask);
+            EmberlineBootstrap.BuildSectionScene(SideConfession, EnvThemeId.RainyBattlefield, TheConfession);
+            EmberlineBootstrap.BuildSectionScene(SideWarning, EnvThemeId.Castle, LastWarning);
+            EmberlineBootstrap.BuildSectionScene(SideKurogane, EnvThemeId.RainyBattlefield, KuroganeDuel);
             EmberlineBootstrap.BuildSectionScene(SideForest, EnvThemeId.VillageDawn, ForestJourney);
             EmberlineBootstrap.BuildSectionScene(SideFortress, EnvThemeId.Castle, FortressInfiltration);
             EmberlineBootstrap.BuildSectionScene(SideMountain, EnvThemeId.Mountain, MountainEscape);
@@ -158,7 +178,7 @@ namespace Emberline.EditorTools
             // Development builds carry the sections; the store bundle lists its
             // scenes explicitly and does not.
             var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            foreach (var p in new[] { SideAshes, SideRedThread, SideLanterns, SideToll, SideKawai, SideBroken, SideMark, SideRed, SideSerpent, SideSupply, SideCargo, SideAshfall, SideSurvivor, SideHidden, SideWatchfire, SideMessenger, SideLetter, SideDaughter, SideLantern2, SideHunter, SideFootprints, SideSnow, SideBlades, SideCamp, SideBlind, SideThread, SideDecoy, SideTrap, SideShade, SideFortressRoad, SideWagons, SideChains, SideExecution, SideArmy, SideBlacksmith, SideSiege, SideGoroHunt, SideGate, SideGoroEnd, SideDrowned, SideVoices, SideSunken, SideHunters, SidePatrol, SideReeds, SideGuide, SideRuin, SideChamber, SideKey, SideJournal, SideLastNight, SideBurning, SideSword, SideMother, SideAiko, SidePrisonWing, SideSecondKey, SideGuardian, SideTruth, SideForest, SideFortress, SideMountain })
+            foreach (var p in new[] { SideAshes, SideRedThread, SideLanterns, SideToll, SideKawai, SideBroken, SideMark, SideRed, SideSerpent, SideSupply, SideCargo, SideAshfall, SideSurvivor, SideHidden, SideWatchfire, SideMessenger, SideLetter, SideDaughter, SideLantern2, SideHunter, SideFootprints, SideSnow, SideBlades, SideCamp, SideBlind, SideThread, SideDecoy, SideTrap, SideShade, SideFortressRoad, SideWagons, SideChains, SideExecution, SideArmy, SideBlacksmith, SideSiege, SideGoroHunt, SideGate, SideGoroEnd, SideDrowned, SideVoices, SideSunken, SideHunters, SidePatrol, SideReeds, SideGuide, SideRuin, SideChamber, SideKey, SideJournal, SideLastNight, SideBurning, SideSword, SideMother, SideAiko, SidePrisonWing, SideSecondKey, SideGuardian, SideTruth, SideBlade, SidePursuit, SideNoHonor, SideFallen, SideMen, SideDuelist, SideMask, SideConfession, SideWarning, SideKurogane, SideForest, SideFortress, SideMountain })
                 if (!list.Exists(s => s.path == p)) list.Add(new EditorBuildSettingsScene(p, true));
             EditorBuildSettings.scenes = list.ToArray();
             AssetDatabase.SaveAssets();
@@ -1855,6 +1875,123 @@ namespace Emberline.EditorTools
             .Rocks().Scene("father_message").Note("THE WAY BACK").Gap().Climb().Scene("truth_changed")
             .Bridge().Climb(null, true).Gap()
             .End("truth_end", "TruthBeneath", 397, "rock_tallC", "rock_largeA", "stump_old");
+
+        /// <summary>61: under the banner, watchers told to slow him, and Jin gone over the roofs.</summary>
+        private static Vector3 TheBlackBlade(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("UNDER THE SERPENT'S BANNER").Gap()
+            .Fight("HIS WATCHERS", false, false, false, EnemyKind.Assassin, EnemyKind.Assassin)
+            .Scene("blade_jin").Climb(null, true).Bridge().Rocks()
+            .Fight("THEY WERE TOLD TO SLOW YOU", true, false, true, EnemyKind.Assassin, EnemyKind.Ranged)
+            .Gap().Climb().Bridge()
+            .Fight("HE WENT OVER THE ROOFS", true, true, false, EnemyKind.RogueNinja, EnemyKind.Assassin)
+            .Climb(null, true).Gap()
+            .End("blade_end", "TheBlackBlade", 401, "stump_old", "qn_pine_4", "stump_round");
+
+        /// <summary>62: he is not running, he is leading.</summary>
+        private static Vector3 ThePursuit(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("HE IS NOT RUNNING. HE IS LEADING.").Gap()
+            .Pursuit(j => j.Gap().Bridge().Climb(null, true).Gap())
+            .Fight("HIS MEN AT THE LEDGE", false, false, false, EnemyKind.RogueNinja, EnemyKind.Assassin)
+            .Scene("pursuit_suzu").Rocks().Bridge()
+            .Fight("THEY FIGHT, THEN THEY RUN", true, false, false, EnemyKind.RogueNinja, EnemyKind.RogueNinja)
+            .Timed(24f, j => j.Gap().Bridge().Climb().Gap())
+            .Fight("THE LAST ROOF", true, false, true, EnemyKind.Assassin, EnemyKind.Ranged)
+            .Climb(null, true).Gap()
+            .End("pursuit_end", "ThePursuit", 409, "stump_old", "stump_round", "qn_pine_5");
+
+        /// <summary>63: he drew the ring for you, and watches your feet.</summary>
+        private static Vector3 NoHonor(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
+            .Note("HE DREW THE RING FOR YOU").Gap()
+            .Fight("HE STEPS BACK AND LETS THEM TRY", true, false, false, EnemyKind.Samurai, EnemyKind.Assassin)
+            .Scene("nohonor_draw").Climb(null, true).Bridge()
+            .Hold("THE RING TIGHTENS", "HE IS WATCHING YOUR FEET", false,
+                new[] { EnemyKind.Assassin, EnemyKind.Samurai }, new[] { EnemyKind.Samurai, EnemyKind.Assassin })
+            .Rocks().Gap().Scene("jin_mercy").Climb()
+            .Fight("NO ONE LEAVES THE RING", true, false, false, EnemyKind.Samurai, EnemyKind.Samurai)
+            .Climb(null, true).Gap()
+            .End("nohonor_end", "NoHonor", 419, "stump_old", "qn_pine_4", "stump_round");
+
+        /// <summary>64: a hero here; ask, then take the ledger.</summary>
+        private static Vector3 TheFallenSoldier(Transform root) => new Journey(root, "Env_dirt", "Env_stone")
+            .Note("HE WAS A HERO HERE").Gap().Note("THEY ALL KNEW HIM").Climb(null, true).Bridge()
+            .Scene("fallen_ledger")
+            .Sneak("THE LEDGER ROOM IS GUARDED", true, EnemyKind.PikeGuard, EnemyKind.Ranged, EnemyKind.PikeGuard)
+            .Rocks().Gap().Climb()
+            .Fight("JIN'S OLD UNIT, STILL LOYAL", true, false, false, EnemyKind.PikeGuard, EnemyKind.Assassin, EnemyKind.PikeGuard)
+            .Bridge()
+            .Fight("OUT OF THE HALL", false, true, false, EnemyKind.Assassin, EnemyKind.Ranged)
+            .Climb(null, true).Gap()
+            .End("fallen_end", "TheFallenSoldier", 421, "qn_pine_4", "stump_round", "qn_broad_3");
+
+        /// <summary>65: they read his heavies; he taught them.</summary>
+        private static Vector3 KuroganesMen(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
+            .Note("THEY READ YOUR HEAVIES").Gap()
+            .Fight("HE TAUGHT THEM", false, false, false, EnemyKind.Samurai, EnemyKind.Samurai)
+            .Scene("men_ryo").Climb(null, true).Bridge()
+            .Hold("HOLD THE YARD", "THEY NEVER BLOCK TWICE THE SAME WAY", false,
+                new[] { EnemyKind.Samurai, EnemyKind.Assassin }, new[] { EnemyKind.Samurai, EnemyKind.EliteWarrior })
+            .Rocks().Gap().Climb()
+            .Fight("CAPTAIN RYO", true, false, false, EnemyKind.EliteWarrior, EnemyKind.Samurai)
+            .Climb(null, true).Gap()
+            .End("men_end", "KuroganesMen", 431, "stump_old", "qn_pine_4", "stump_round");
+
+        /// <summary>66: agreed terms, in the dust.</summary>
+        private static Vector3 TheDuelist(Transform root) => new Journey(root, "Env_dirt", "Env_stone")
+            .Note("THE RING IN THE DUST. AGREED TERMS.").Gap()
+            .Fight("HIS SECONDS", false, false, false, EnemyKind.Samurai, EnemyKind.PikeGuard)
+            .Climb(null, true).Bridge()
+            .Fight("THE CROWD CLOSES", true, false, false, EnemyKind.Samurai, EnemyKind.Ranged)
+            .Rocks().Gap().Scene("duelist_hoshu")
+            .Boss(EnemyKind.Samurai, "finalcommander", "COMMANDER HOSHU", "THE DUELIST", "", false, 1f, "duelist_respect")
+            .Climb(null, true)
+            .End("duelist_end", "TheDuelist", 433, "stump_old", "qn_pine_5", "qn_broad_3");
+
+        /// <summary>67: every room a clue, then they come to burn it.</summary>
+        private static Vector3 TheBrokenMask(Transform root) => new Journey(root, "Env_dirt", "Env_woodDark")
+            .Note("SOMEBODY KEEPS IT CLEAN").Gap().Note("EVERY ROOM IS A CLUE").Climb(null, true).Bridge()
+            .Fight("THEY CAME TO BURN IT", true, false, false, EnemyKind.Assassin, EnemyKind.Bandit)
+            .Scene("mask_fire").Rocks().Gap().Climb()
+            .Hold("BEFORE YOU CAN READ IT", "ARCHERS WITH FIRE ARROWS", true,
+                new[] { EnemyKind.Assassin, EnemyKind.Ranged }, new[] { EnemyKind.RogueNinja, EnemyKind.Ranged })
+            .Bridge()
+            .Fight("THE ROOF IS CATCHING", true, false, true, EnemyKind.Ranged, EnemyKind.Assassin)
+            .Climb(null, true).Gap()
+            .End("mask_end", "TheBrokenMask", 439, "stump_old", "qn_pine_4", "qn_broad_3");
+
+        /// <summary>68: alone to the meeting, and then back to back.</summary>
+        private static Vector3 TheConfession(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("ALONE. NO GUARDS.").Gap().Climb(null, true)
+            .Scene("jin_confession").Bridge().Rocks()
+            .Fight("KAGEHIRA'S ASSASSINS", true, false, false, EnemyKind.Assassin, EnemyKind.Assassin)
+            .Gap().Climb()
+            .Hold("THEY CAME FOR BOTH OF YOU", "BACK TO BACK", false,
+                new[] { EnemyKind.Assassin, EnemyKind.Ranged }, new[] { EnemyKind.RogueNinja, EnemyKind.Assassin })
+            .Scene("confess_after").Bridge()
+            .Fight("THE LAST OF THEM", false, false, false, EnemyKind.Assassin, EnemyKind.RogueNinja)
+            .Climb(null, true).Gap()
+            .End("confess_end", "TheConfession", 443, "stump_old", "qn_pine_5", "stump_round");
+
+        /// <summary>69: he lets them loose, and you watch how they break.</summary>
+        private static Vector3 LastWarning(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
+            .Note("HE IS ALREADY THERE").Gap().Climb(null, true)
+            .Fight("WATCH HOW THEY BREAK", true, false, false, EnemyKind.Samurai, EnemyKind.Assassin)
+            .Scene("warning_rage").Bridge().Rocks()
+            .Fight("HE LETS THEM LOOSE", false, false, false, EnemyKind.Samurai, EnemyKind.Samurai)
+            .Scene("jin_warning").Gap().Climb()
+            .Fight("DOWN THE STEPS", true, false, false, EnemyKind.Samurai, EnemyKind.Assassin, EnemyKind.Samurai)
+            .Climb(null, true).Gap()
+            .End("warning_end", "LastWarning", 449, "stump_old", "qn_pine_4", "stump_round");
+
+        /// <summary>70: only the two of you.</summary>
+        private static Vector3 KuroganeDuel(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("NO GUARDS. ONLY THE TWO OF YOU.").Gap().Climb(null, true)
+            .Fight("HIS LAST GUARD", true, false, false, EnemyKind.Samurai, EnemyKind.Samurai)
+            .Scene("kurogane_draw").Bridge().Rocks()
+            .Fight("THE FIELD BELOW THE GARRISON", false, false, false, EnemyKind.EliteWarrior, EnemyKind.Samurai)
+            .Gap().Climb()
+            .Boss(EnemyKind.Jin, "kurogane", "KUROGANE", "THE LAST EXCHANGE", "", true, 2f, "kurogane_storm")
+            .Scene("kurogane_breath")
+            .End("kurogane_death", "KuroganeDuel", 457, "stump_old", "qn_pine_5", "stump_round");
 
         private static Vector3 ForestJourney(Transform root)
         {

@@ -71,6 +71,16 @@ namespace Emberline.Sections
             new() { id = 65, hidden = true, results = true, title = "THE SECOND KEY", scene = "Side_SecondKey", openBeat = "second_open", stagedEnd = true, objective = "RECOVER THE SECOND KEY" },
             new() { id = 66, hidden = true, results = true, title = "THE DROWNED GUARDIAN", scene = "Side_Guardian", openBeat = "guardian_open", stagedEnd = true, objective = "END ITS WATCH" },
             new() { id = 67, hidden = true, results = true, title = "THE TRUTH BENEATH YORUNE", scene = "Side_Truth", openBeat = "truth_open", stagedEnd = true, objective = "READ WHAT FATHER LEFT" },
+            new() { id = 68, hidden = true, results = true, title = "THE BLACK BLADE", scene = "Side_Blade", openBeat = "blade_open", stagedEnd = true, objective = "FOLLOW JIN OVER THE ROOFS" },
+            new() { id = 69, hidden = true, results = true, title = "THE PURSUIT", scene = "Side_Pursuit", openBeat = "pursuit_open", stagedEnd = true, objective = "KEEP JIN IN SIGHT" },
+            new() { id = 70, hidden = true, results = true, title = "NO HONOR", scene = "Side_NoHonor", openBeat = "nohonor_open", stagedEnd = true, objective = "SURVIVE THE RING" },
+            new() { id = 71, hidden = true, results = true, title = "THE FALLEN SOLDIER", scene = "Side_Fallen", openBeat = "fallen_open", stagedEnd = true, objective = "LEARN WHO JIN WAS" },
+            new() { id = 72, hidden = true, results = true, title = "KUROGANE'S MEN", scene = "Side_Men", openBeat = "men_open", stagedEnd = true, objective = "BREAK JIN'S UNIT" },
+            new() { id = 73, hidden = true, results = true, title = "THE DUELIST", scene = "Side_Duelist", openBeat = "duelist_open", stagedEnd = true, objective = "WIN THE DUEL" },
+            new() { id = 74, hidden = true, results = true, title = "THE BROKEN MASK", scene = "Side_Mask", openBeat = "mask_open", stagedEnd = true, objective = "SAVE JIN'S HOUSE" },
+            new() { id = 75, hidden = true, results = true, title = "THE CONFESSION", scene = "Side_Confession", openBeat = "confess_refused", stagedEnd = true, objective = "SURVIVE THE MEETING" },
+            new() { id = 76, hidden = true, results = true, title = "LAST WARNING", scene = "Side_Warning", openBeat = "warning_nire", stagedEnd = true, objective = "HOLD THE CASTLE STEPS" },
+            new() { id = 77, hidden = true, results = true, title = "KUROGANE", scene = "Side_Kurogane", openBeat = "kurogane_open", stagedEnd = true, objective = "THE LAST EXCHANGE" },
             new() { id = 14, hidden = true, results = true, title = "THE BROKEN HOUSE", scene = "Side_Broken", objective = "THE BROKEN HOUSE" },
             new() { id = 15, hidden = true, results = true, title = "FATHER'S MARK", scene = "Side_Mark", objective = "FATHER'S MARK" },
             new() { id = 16, hidden = true, results = true, title = "THE GIRL IN RED", scene = "Side_Red", objective = "THE GIRL IN RED" },
@@ -171,6 +181,16 @@ namespace Emberline.Sections
             58 => 65,  // THE SECOND KEY
             59 => 66,  // THE DROWNED GUARDIAN
             60 => 67,  // THE TRUTH BENEATH YORUNE
+            61 => 68,  // THE BLACK BLADE
+            62 => 69,  // THE PURSUIT
+            63 => 70,  // NO HONOR
+            64 => 71,  // THE FALLEN SOLDIER
+            65 => 72,  // KUROGANE'S MEN
+            66 => 73,  // THE DUELIST
+            67 => 74,  // THE BROKEN MASK
+            68 => 75,  // THE CONFESSION
+            69 => 76,  // LAST WARNING
+            70 => 77,  // KUROGANE
             73 => 8,   // THE AVALANCHE
             75 => 7,   // THE SILENT GATE
             _ => 0,

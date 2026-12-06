@@ -99,10 +99,20 @@ namespace Emberline.EditorTools
         [MenuItem("Emberline/Check Story Mission 58")] public static void RunStory58() => Begin(65, EmberSections.SideSecondKey);
         [MenuItem("Emberline/Check Story Mission 59")] public static void RunStory59() => Begin(66, EmberSections.SideGuardian);
         [MenuItem("Emberline/Check Story Mission 60")] public static void RunStory60() => Begin(67, EmberSections.SideTruth);
+        [MenuItem("Emberline/Check Story Mission 61")] public static void RunStory61() => Begin(68, EmberSections.SideBlade);
+        [MenuItem("Emberline/Check Story Mission 62")] public static void RunStory62() => Begin(69, EmberSections.SidePursuit);
+        [MenuItem("Emberline/Check Story Mission 63")] public static void RunStory63() => Begin(70, EmberSections.SideNoHonor);
+        [MenuItem("Emberline/Check Story Mission 64")] public static void RunStory64() => Begin(71, EmberSections.SideFallen);
+        [MenuItem("Emberline/Check Story Mission 65")] public static void RunStory65() => Begin(72, EmberSections.SideMen);
+        [MenuItem("Emberline/Check Story Mission 66")] public static void RunStory66() => Begin(73, EmberSections.SideDuelist);
+        [MenuItem("Emberline/Check Story Mission 67")] public static void RunStory67() => Begin(74, EmberSections.SideMask);
+        [MenuItem("Emberline/Check Story Mission 68")] public static void RunStory68() => Begin(75, EmberSections.SideConfession);
+        [MenuItem("Emberline/Check Story Mission 69")] public static void RunStory69() => Begin(76, EmberSections.SideWarning);
+        [MenuItem("Emberline/Check Story Mission 70")] public static void RunStory70() => Begin(77, EmberSections.SideKurogane);
 
         private static int MissionOf(int section)
         {
-            for (var level = 1; level <= 60; level++) if (SectionDefs.ForStory(level) == section) return level;
+            for (var level = 1; level <= 70; level++) if (SectionDefs.ForStory(level) == section) return level;
             return 0;
         }
 
