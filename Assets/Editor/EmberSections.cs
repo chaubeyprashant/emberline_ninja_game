@@ -24,9 +24,6 @@ namespace Emberline.EditorTools
     /// </summary>
     public static class EmberSections
     {
-        public const string ForestScene = "Assets/Scenes/Section_Forest.unity";
-        public const string RuinsScene = "Assets/Scenes/Section_Ruins.unity";
-        public const string ArrivalScene = "Assets/Scenes/Section_Arrival.unity";
         public const string SideAshes = "Assets/Scenes/Side_Ashes.unity";
         public const string SideRedThread = "Assets/Scenes/Side_RedThread.unity";
         public const string SideLanterns = "Assets/Scenes/Side_Lanterns.unity";
@@ -71,6 +68,21 @@ namespace Emberline.EditorTools
         public const string SideSunken = "Assets/Scenes/Side_Sunken.unity";
         public const string SideHunters = "Assets/Scenes/Side_Hunters.unity";
         public const string SidePatrol = "Assets/Scenes/Side_Patrol.unity";
+        public const string SideReeds = "Assets/Scenes/Side_Reeds.unity";
+        public const string SideGuide = "Assets/Scenes/Side_Guide.unity";
+        public const string SideRuin = "Assets/Scenes/Side_Ruin.unity";
+        public const string SideChamber = "Assets/Scenes/Side_Chamber.unity";
+        public const string SideKey = "Assets/Scenes/Side_Key.unity";
+        public const string SideJournal = "Assets/Scenes/Side_Journal.unity";
+        public const string SideLastNight = "Assets/Scenes/Side_LastNight.unity";
+        public const string SideBurning = "Assets/Scenes/Side_Burning.unity";
+        public const string SideSword = "Assets/Scenes/Side_Sword.unity";
+        public const string SideMother = "Assets/Scenes/Side_Mother.unity";
+        public const string SideAiko = "Assets/Scenes/Side_Aiko.unity";
+        public const string SidePrisonWing = "Assets/Scenes/Side_PrisonWing.unity";
+        public const string SideSecondKey = "Assets/Scenes/Side_SecondKey.unity";
+        public const string SideGuardian = "Assets/Scenes/Side_Guardian.unity";
+        public const string SideTruth = "Assets/Scenes/Side_Truth.unity";
         public const string SideForest = "Assets/Scenes/Side_Forest.unity";
         public const string SideFortress = "Assets/Scenes/Side_Fortress.unity";
         public const string SideMountain = "Assets/Scenes/Side_Mountain.unity";
@@ -80,9 +92,6 @@ namespace Emberline.EditorTools
         [MenuItem("Emberline/Build Sections")]
         public static void BuildAll()
         {
-            EmberlineBootstrap.BuildSectionScene(ForestScene, EnvThemeId.VillageDawn, BuildForest);
-            EmberlineBootstrap.BuildSectionScene(RuinsScene, EnvThemeId.BurningVillage, BuildRuins);
-            EmberlineBootstrap.BuildSectionScene(ArrivalScene, EnvThemeId.BurningVillage, BuildArrival);
             EmberlineBootstrap.BuildSectionScene(SideAshes, EnvThemeId.BurningVillage, Ashes);
             EmberlineBootstrap.BuildSectionScene(SideRedThread, EnvThemeId.Village, RedThread);
             EmberlineBootstrap.BuildSectionScene(SideLanterns, EnvThemeId.RainyBattlefield, Lanterns);
@@ -127,6 +136,21 @@ namespace Emberline.EditorTools
             EmberlineBootstrap.BuildSectionScene(SideSunken, EnvThemeId.Graveyard, SunkenCamp);
             EmberlineBootstrap.BuildSectionScene(SideHunters, EnvThemeId.Graveyard, MarshHunters);
             EmberlineBootstrap.BuildSectionScene(SidePatrol, EnvThemeId.Graveyard, MissingPatrol);
+            EmberlineBootstrap.BuildSectionScene(SideReeds, EnvThemeId.Village, ReedVillage);
+            EmberlineBootstrap.BuildSectionScene(SideGuide, EnvThemeId.Graveyard, OldGuide);
+            EmberlineBootstrap.BuildSectionScene(SideRuin, EnvThemeId.Temple, BeneathTheWater);
+            EmberlineBootstrap.BuildSectionScene(SideChamber, EnvThemeId.Temple, SealChamber);
+            EmberlineBootstrap.BuildSectionScene(SideKey, EnvThemeId.Temple, FirstKey);
+            EmberlineBootstrap.BuildSectionScene(SideJournal, EnvThemeId.Temple, FathersJournal);
+            EmberlineBootstrap.BuildSectionScene(SideLastNight, EnvThemeId.VillageDawn, TheLastNight);
+            EmberlineBootstrap.BuildSectionScene(SideBurning, EnvThemeId.BurningVillage, BurningYorune);
+            EmberlineBootstrap.BuildSectionScene(SideSword, EnvThemeId.BurningVillage, TheSwordmaster);
+            EmberlineBootstrap.BuildSectionScene(SideMother, EnvThemeId.BurningVillage, MothersChoice);
+            EmberlineBootstrap.BuildSectionScene(SideAiko, EnvThemeId.BurningVillage, AikosEscape);
+            EmberlineBootstrap.BuildSectionScene(SidePrisonWing, EnvThemeId.Temple, ThePrisoner);
+            EmberlineBootstrap.BuildSectionScene(SideSecondKey, EnvThemeId.Temple, TheSecondKey);
+            EmberlineBootstrap.BuildSectionScene(SideGuardian, EnvThemeId.Temple, TheDrownedGuardian);
+            EmberlineBootstrap.BuildSectionScene(SideTruth, EnvThemeId.Temple, TruthBeneath);
             EmberlineBootstrap.BuildSectionScene(SideForest, EnvThemeId.VillageDawn, ForestJourney);
             EmberlineBootstrap.BuildSectionScene(SideFortress, EnvThemeId.Castle, FortressInfiltration);
             EmberlineBootstrap.BuildSectionScene(SideMountain, EnvThemeId.Mountain, MountainEscape);
@@ -134,47 +158,11 @@ namespace Emberline.EditorTools
             // Development builds carry the sections; the store bundle lists its
             // scenes explicitly and does not.
             var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            foreach (var p in new[] { ForestScene, RuinsScene, ArrivalScene, SideAshes, SideRedThread, SideLanterns, SideToll, SideKawai, SideBroken, SideMark, SideRed, SideSerpent, SideSupply, SideCargo, SideAshfall, SideSurvivor, SideHidden, SideWatchfire, SideMessenger, SideLetter, SideDaughter, SideLantern2, SideHunter, SideFootprints, SideSnow, SideBlades, SideCamp, SideBlind, SideThread, SideDecoy, SideTrap, SideShade, SideFortressRoad, SideWagons, SideChains, SideExecution, SideArmy, SideBlacksmith, SideSiege, SideGoroHunt, SideGate, SideGoroEnd, SideDrowned, SideVoices, SideSunken, SideHunters, SidePatrol, SideForest, SideFortress, SideMountain })
+            foreach (var p in new[] { SideAshes, SideRedThread, SideLanterns, SideToll, SideKawai, SideBroken, SideMark, SideRed, SideSerpent, SideSupply, SideCargo, SideAshfall, SideSurvivor, SideHidden, SideWatchfire, SideMessenger, SideLetter, SideDaughter, SideLantern2, SideHunter, SideFootprints, SideSnow, SideBlades, SideCamp, SideBlind, SideThread, SideDecoy, SideTrap, SideShade, SideFortressRoad, SideWagons, SideChains, SideExecution, SideArmy, SideBlacksmith, SideSiege, SideGoroHunt, SideGate, SideGoroEnd, SideDrowned, SideVoices, SideSunken, SideHunters, SidePatrol, SideReeds, SideGuide, SideRuin, SideChamber, SideKey, SideJournal, SideLastNight, SideBurning, SideSword, SideMother, SideAiko, SidePrisonWing, SideSecondKey, SideGuardian, SideTruth, SideForest, SideFortress, SideMountain })
                 if (!list.Exists(s => s.path == p)) list.Add(new EditorBuildSettingsScene(p, true));
             EditorBuildSettings.scenes = list.ToArray();
             AssetDatabase.SaveAssets();
-            Debug.Log("[Sections] built Section_Forest and Section_Ruins");
-            if (Application.isBatchMode) EditorApplication.Exit(0);
-        }
-
-        /// <summary>Side-camera stills of the sections, to judge the look without a device.</summary>
-        [MenuItem("Emberline/Snapshot Sections")]
-        public static void Snapshot()
-        {
-            foreach (var (scene, name, xs) in new[]
-                     {
-                         (ForestScene, "forest", new[] { 15f, 40f, 68f, 128f }),
-                         (RuinsScene, "ruins", new[] { 38f, 68f, 132f }),
-                     })
-            {
-                UnityEditor.SceneManagement.EditorSceneManager.OpenScene(scene);
-                var cam = Object.FindAnyObjectByType<CameraRig>().GetComponent<Camera>();
-                var rail = Object.FindAnyObjectByType<SectionRail>();
-                foreach (var x in xs)
-                {
-                    var top = Object.FindAnyObjectByType<SectionFloor>().Height(new Vector3(x, 1e6f, 0f));
-                    if (top < -1f || top > 6f) top = 0.8f;
-                    var look = new Vector3(x + 2f, top + 1.3f, 0f);
-                    cam.transform.position = look + new Vector3(0f, 0.6f, -rail.cameraDistance);
-                    cam.transform.LookAt(look);
-                    cam.fieldOfView = rail.fov;
-                    var rt = new RenderTexture(1200, 540, 24);
-                    cam.targetTexture = rt;
-                    cam.Render();
-                    RenderTexture.active = rt;
-                    var tex = new Texture2D(1200, 540, TextureFormat.RGB24, false);
-                    tex.ReadPixels(new Rect(0, 0, 1200, 540), 0, 0);
-                    System.IO.Directory.CreateDirectory("Logs");
-                    System.IO.File.WriteAllBytes($"Logs/section_{name}_{x:0}.png", tex.EncodeToPNG());
-                    RenderTexture.active = null;
-                    cam.targetTexture = null;
-                }
-            }
+            Debug.Log("[Sections] levels built");
             if (Application.isBatchMode) EditorApplication.Exit(0);
         }
 
@@ -481,82 +469,6 @@ namespace Emberline.EditorTools
         }
 
         // ============================================================ forest trail
-
-        private static Vector3 BuildForest(Transform root)
-        {
-            const float L = 160f;
-            var w = new W(root, L, "Env_grass", "Env_dirt");
-            var floor = root.gameObject.AddComponent<SectionFloor>();
-            var dir = root.gameObject.AddComponent<SectionDirector>();
-
-            // Far below everything: the ravine floor, so a pit is a place.
-            w.Box("Ravine", new Vector3(L * 0.5f, -14f, 20f), new Vector3(L + 260f, 1f, 160f), "Env_dirtDark", collide: false);
-
-            // 1. The trail and the broken bridge.
-            w.Slab(-6f, 16f, 0f);
-            w.Slab(19.2f, 31f, 0f);
-            w.Pit(16f, 19.2f);
-            w.Prop("bridge_wood", new Vector3(14.2f, -0.05f, 0f), 0f, 0.9f);   // what is left of it
-            w.Prop("survival_signpost", new Vector3(5f, 0f, -2.6f), 200f, 1.4f);
-            w.Prop("log_large", new Vector3(8.5f, 0f, -2.8f), 20f, 1.2f);
-
-            // 2. The climb: two ledges, then a tower face that has to be grabbed.
-            w.Slab(31f, 36f, 1.3f, "Env_stone", "Env_stoneDark");
-            w.Slab(36f, 41f, 2.6f, "Env_stone", "Env_stoneDark");
-            w.Slab(41f, 48f, 5.6f, "Env_woodBark", "Env_woodDark");
-            w.Ramp(48f, 58f, 5.6f, 0.8f, "Env_dirt");
-            w.Prop("rock_largeC", new Vector3(34f, 0f, 3.4f), 40f, 2.4f);
-            w.Prop("rock_tallE", new Vector3(39f, 0f, 3.6f), 100f, 2.2f);
-
-            // 3. Blades.
-            w.Slab(58f, 96f, 0.8f);
-            Blade(w, 66f, 0.8f, 0f);
-            Blade(w, 73f, 0.8f, Mathf.PI * 0.5f);
-
-            // 4. Falling rock: always a glow on the ground first.
-            Rock(w, 84f, 0.8f, 0f);
-            Rock(w, 91f, 0.8f, 2.4f);
-
-            // 5. A walkway that gives way.
-            w.Pit(96f, 114f);
-            Planks(w, 98f, 102f, 0.8f);
-            Planks(w, 102.8f, 106.8f, 0.8f);
-            Planks(w, 107.6f, 111.6f, 0.8f);
-            w.Slab(114f, 124f, 0.8f);
-
-            // 6. A platform across a gap too wide to jump.
-            w.Pit(124f, 136f);
-            Shuttle(w, new Vector3(127.3f, 0.8f, 0f), new Vector3(132.7f, 0.8f, 0f));
-            w.Slab(136f, L, 0.8f);
-
-            w.Exit(150f, 0.8f, "THE TRAIL ENDS");
-
-            // Checkpoints sit before each hard stretch; sayings tell what is coming.
-            w.Checkpoint(14f, 0f);
-            w.Checkpoint(29f, 0f);
-            w.Checkpoint(59.5f, 0.8f);
-            w.Checkpoint(96f - 1.5f, 0.8f);
-            w.Checkpoint(115f, 0.8f);
-            w.Say(8f, 0f, "THE BRIDGE IS BROKEN — RUN AND JUMP");
-            w.Say(30f, 0f, "CLIMB — JUMP, THEN PULL UP");
-            w.Say(57f, 0.8f, "TIME THE BLADES");
-            w.Say(78f, 0.8f, "WATCH THE GROUND — IT GLOWS BEFORE IT FALLS");
-            w.Say(95f, 0.8f, "THE WALKWAY GIVES WAY — KEEP MOVING");
-            w.Say(121f, 0.8f, "RIDE THE PLATFORM");
-
-            // Dressing: pines behind the rail, low growth in front, hills far back.
-            Backdrop(w, L, 11, new[] { "qn_pine_1", "qn_pine_2", "qn_pine_3", "qn_pine_4", "qn_matsu_2", "qn_maple_1", "qn_maple_3" },
-                3.2f, 6f, 30f, -1.6f);
-            // Ground behind the path, a little lower, so the trail runs along a bank.
-            w.Box("Meadow", new Vector3(L * 0.5f, -2.1f, 27f), new Vector3(L + 120f, 1f, 47f), "Env_grass", collide: false);
-            Hills(w, L, new[] { "rock_largeA", "rock_largeD", "rock_tallA", "rock_largeF" }, -6f);
-            Foreground(w, L, 5);
-
-            var spawn = new Vector3(4f, 0.15f, 0f);
-            w.Finish(spawn, floor, dir);
-            w.Validate("Forest");
-            return spawn;
-        }
 
         // ============================================================ long levels
 
@@ -1778,6 +1690,172 @@ namespace Emberline.EditorTools
             .Boss(EnemyKind.Shade, "", "WHISPER", "WHAT STOPPED THEM", "", true, 5f, "", 7f)
             .End("patrol_end", "MissingPatrol", 307, "stump_old", "qn_pine_4", "stump_round");
 
+        /// <summary>46: a village that does not want him, until it has to be held.</summary>
+        private static Vector3 ReedVillage(Transform root) => new Journey(root, "Env_grass", "Env_woodDark")
+            .Note("HOUSES ON STILTS. NO SERPENT.").Gap()
+            .Note("A SHRINE WITHOUT A BANNER").Scene("reed_refused").Climb(null, true).Bridge()
+            .Hold("HOLD THE VILLAGE", "THEY WANT THE LANTERNS", false,
+                new[] { EnemyKind.Shade, EnemyKind.Shade }, new[] { EnemyKind.Shade, EnemyKind.Assassin }, true)
+            .Scene("reed_guide").Rocks().Gap().Ridge("SHAPES ON THE REED ROOFS", 2).Climb().Bridge()
+            .Fight("AT HER BACK DOOR", true, false, false, EnemyKind.Ranged, EnemyKind.Shade)
+            .Climb(null, true).Gap()
+            .End("reed_end", "ReedVillage", 311, "qn_pine_5", "stump_old", "qn_pine_4");
+
+        /// <summary>47: Nire stops for nothing; the road has to be clear before she reaches it.</summary>
+        private static Vector3 OldGuide(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("SHE STOPS FOR NOTHING").Gap()
+            .Walk("NIRE", j => j.Gap().Fight("THE MARSH WANTS HER", false, false, false, EnemyKind.Shade, EnemyKind.Bandit).Gap())
+            .Note("FATHER'S MARK, CUT IN A CAIRN").Scene("guide_father").Climb(null, true)
+            .Sneak("PAST THE SUNKEN WATCH", true, EnemyKind.Ranged, EnemyKind.Assassin)
+            .Bridge()
+            .Walk("NIRE", j => j.Rocks().Gap().Fight("THE WATER BRINGS MORE", false, false, false, EnemyKind.Shade, EnemyKind.Shade))
+            .Scene("guide_stair").Climb()
+            .Fight("ON THE STAIR", true, false, false, EnemyKind.Shade, EnemyKind.Assassin, EnemyKind.Bandit)
+            .Climb(null, true).Gap()
+            .End("guide_end", "OldGuide", 313, "qn_pine_4", "stump_old", "stump_round");
+
+        /// <summary>48: the flood is the clock, and the way in is gone.</summary>
+        private static Vector3 BeneathTheWater(Transform root) => new Journey(root, "Env_stoneDark", "Env_dirtDark")
+            .Note("THE SAME HAND AS THE SYMBOL IN THE PINES").Gap().Bridge()
+            .Fight("SOMETHING IN THE HALLS", false, false, false, EnemyKind.Shade, EnemyKind.Shade)
+            .Timed(24f, j => j.Gap().Bridge().Climb(null, true).Gap(), true)
+            .Note("THE WAY IN IS GONE").Rocks().Blades()
+            .Timed(24f, j => j.Bridge().Gap().Climb().Gap(), true)
+            .Fight("WHAT WAS LEFT HERE", true, false, false, EnemyKind.Shade, EnemyKind.Shade)
+            .Scene("ruin_guardian").Climb(null, true)
+            .Boss(EnemyKind.EliteWarrior, "drownedguardian", "DROWNED GUARDIAN", "THE LAST GUARDIAN", "", true)
+            .Note("A SEALED DOOR. THE FRAGMENT FITS.")
+            .End("ruin_end", "BeneathTheWater", 317, "stump_round", "stump_old", "rock_tallC");
+
+        /// <summary>49: read the chamber first; the fight comes for what he lifts.</summary>
+        private static Vector3 SealChamber(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
+            .Note("NOTHING HAS BEEN HERE SINCE FATHER").Gap().Climb(null, true)
+            .Note("THREE LOCKS. FATHER MADE THE KEYS.").Blades().Bridge()
+            .Note("\"WHAT I HID, I HID FROM HIM. NOT FROM YOU.\"").Rocks().Climb()
+            .Clue("THE FIRST KEY", "THE GUARDIANS WAKE", EnemyKind.Shade, EnemyKind.Shade)
+            .Barred("THE FIRST KEY", "THE KEY COMES FREE — THE STAIR OPENS").Scene("chamber_dark")
+            .Fight("IN THE DARK", true, false, false, EnemyKind.Shade, EnemyKind.Shade, EnemyKind.Bomber)
+            .Gap().Climb(null, true).Bridge()
+            .Fight("WHAT FATHER LEFT", true, false, false, EnemyKind.EliteWarrior, EnemyKind.Samurai)
+            .Climb(null, true).Gap()
+            .End("chamber_end", "SealChamber", 331, "rock_tallC", "stump_old", "rock_largeA");
+
+        /// <summary>50: out with the key, the chamber turning on everyone and the elite below.</summary>
+        private static Vector3 FirstKey(Transform root) => new Journey(root, "Env_stoneDark", "Env_dirtDark")
+            .Note("THEY CAME FOR THE KEY").Gap()
+            .Fight("KAGEHIRA'S ELITE, BELOW", true, false, false, EnemyKind.EliteWarrior, EnemyKind.Samurai)
+            .Note("THE CHAMBER TURNS ON BOTH SIDES").Blades().Rocks().Bridge()
+            .Timed(26f, j => j.Gap().Bridge().Climb(null, true).Gap(), true)
+            .Fight("THE STAIR IS HELD", false, false, false, EnemyKind.Assassin, EnemyKind.PikeGuard)
+            .Scene("key_stair")
+            .Chase("UP THE STAIR — THE ELITE ARE BEHIND YOU")
+            .Fight("THE LAST OF THEM", true, false, false, EnemyKind.Ranged, EnemyKind.EliteWarrior)
+            .Climb(null, true).Gap()
+            .End("key_end", "FirstKey", 337, "rock_tallC", "stump_round", "qn_pine_5");
+
+        /// <summary>51: the journal in pieces, each page watched.</summary>
+        private static Vector3 FathersJournal(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
+            .Note("HIS HAND, ON A TORN PAGE").Gap()
+            .Clue("PAGE FOUND", "SOMETHING READ OVER HIS SHOULDER", EnemyKind.Shade, EnemyKind.Shade)
+            .Climb(null, true).Bridge().Rocks()
+            .Clue("PAGE FOUND", "THE WATCHERS", EnemyKind.Shade, EnemyKind.Samurai)
+            .Scene("journal_watchers").Gap().Ridge("EYES IN THE UPPER HALL", 2).Climb()
+            .Clue("PAGE FOUND", "FOR THE LAST PAGE", EnemyKind.Shade, EnemyKind.Shade, EnemyKind.Samurai)
+            .Barred("PAGES", "THE JOURNAL IS WHOLE").Climb(null, true).Gap()
+            .End("journal_end", "FathersJournal", 347, "rock_tallC", "stump_old", "rock_largeA");
+
+        /// <summary>52: Yorune whole, walked knowing; only the ridge is watched.</summary>
+        private static Vector3 TheLastNight(Transform root) => new Journey(root, "Env_grass", "Env_dirtDark")
+            .Note("THE LANTERNS ARE BEING LIT").Gap().Note("NOBODY HERE KNOWS YET").Climb(null, true)
+            .Scene("memory_lastnight").Bridge().Rocks()
+            .Sneak("SOMEBODY IS WATCHING THE HOUSE", true, EnemyKind.Bandit, EnemyKind.Ranged)
+            .Gap().Climb().Note("THE FIRST FIRE, ON THE RIDGE").Bridge().Gap().Climb(null, true)
+            .End("lastnight_end", "TheLastNight", 349, "qn_sakura_3", "qn_broad_3", "qn_matsu_3");
+
+        /// <summary>53: the fire, walked into this time.</summary>
+        private static Vector3 BurningYorune(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("YORUNE BURNS").Rocks()
+            .Fight("THE SEARCHERS", false, false, false, EnemyKind.Bandit, EnemyKind.Bandit)
+            .Scene("memory_burning").Climb(null, true).Bridge()
+            .Fight("ARCHERS ON THE ROOFS", true, false, true, EnemyKind.Bandit, EnemyKind.RaiderAxe)
+            .Gap().Blades().Timed(26f, j => j.Gap().Bridge().Climb(null, true).Gap())
+            .Chase("THE ROOFS ARE COMING DOWN").Climb()
+            .Fight("AT FATHER'S DOOR", true, false, false, EnemyKind.Bandit, EnemyKind.PikeGuard).Gap()
+            .End("burning_door", "BurningYorune", 353, "stump_old", "stump_round", "qn_pine_5");
+
+        /// <summary>54: stand where his father stood, and hold it as long.</summary>
+        private static Vector3 TheSwordmaster(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("THE DOOR. HE STOOD HERE.").Gap().Climb(null, true)
+            .Hold("HOLD THE DOOR", "AS HE HELD IT", false,
+                new[] { EnemyKind.Bandit, EnemyKind.PikeGuard }, new[] { EnemyKind.Bandit, EnemyKind.Assassin })
+            .Scene("sword_goro").Bridge().Rocks()
+            .Fight("RAIDERS THROUGH THE FIRE", true, false, false, EnemyKind.PikeGuard, EnemyKind.Assassin, EnemyKind.Bandit)
+            .Gap().Climb()
+            .Boss(EnemyKind.Chief, "goro", "GORO", "THE MAN AT THE DOOR", "", true)
+            .Scene("sword_scar").Climb(null, true)
+            .End("sword_end", "TheSwordmaster", 359, "stump_old", "stump_round", "qn_pine_4");
+
+        /// <summary>55: his mother leads the village out by lantern.</summary>
+        private static Vector3 MothersChoice(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("BEHIND MOTHER").Gap()
+            .Walk("MOTHER", j => j.Gap().Fight("THEY SAW THE LANTERNS", false, false, false, EnemyKind.Bandit, EnemyKind.Bandit).Gap())
+            .Clue("FAMILY FREED", "THE FIRST PEN", EnemyKind.Bandit, EnemyKind.Ranged)
+            .Climb(null, true).Bridge()
+            .Clue("FAMILY FREED", "THE SECOND PEN", EnemyKind.RaiderAxe, EnemyKind.Ranged)
+            .Barred("FAMILIES", "EVERYONE IS OUT").Scene("mother_seal").Rocks()
+            .Walk("MOTHER", j => j.Gap().Fight("BOMBS ON THE PATH", false, false, false, EnemyKind.Bomber, EnemyKind.Bandit).Rocks())
+            .Climb()
+            .End("mother_end", "MothersChoice", 367, "qn_pine_4", "stump_old", "qn_broad_3");
+
+        /// <summary>56: her way out, unseen, until she is not.</summary>
+        private static Vector3 AikosEscape(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
+            .Note("THE SMALL PATHS").Gap().Climb(null, true).Bridge()
+            .Sneak("UNSEEN, AS SHE WAS", true, EnemyKind.Bandit, EnemyKind.Assassin)
+            .Scene("memory_aiko").Rocks().Gap()
+            .Sneak("THE SEARCHERS AT THE SHRINE", true, EnemyKind.Assassin, EnemyKind.RogueNinja, EnemyKind.Bandit)
+            .Bridge().Chase("THEY HAVE SEEN HER — RUN").Climb(null, true).Gap()
+            .End("aiko_end", "AikosEscape", 373, "stump_old", "qn_pine_5", "stump_round");
+
+        /// <summary>57: the prison wing, cell by cell, past wardens who douse the lamps.</summary>
+        private static Vector3 ThePrisoner(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
+            .Note("BELOW THE HALLS").Gap().Note("SCRATCHED TALLIES, CELL AFTER CELL").Climb(null, true).Bridge()
+            .Fight("THE LAMPS GO OUT", false, false, false, EnemyKind.PikeGuard, EnemyKind.Assassin)
+            .Note("ONE CELL HAS A RED THREAD")
+            .Sneak("THE WARDENS", true, EnemyKind.PikeGuard, EnemyKind.Ranged, EnemyKind.PikeGuard)
+            .Scene("prisoner_wall").Blades().Gap().Climb()
+            .Fight("NO ONE READS THE WALLS", true, false, false, EnemyKind.PikeGuard, EnemyKind.PikeGuard, EnemyKind.Samurai)
+            .Climb(null, true).Rocks().Gap()
+            .End("prisoner_end", "ThePrisoner", 379, "rock_tallC", "rock_largeA", "stump_old");
+
+        /// <summary>58: through the flooded nave to the key, and off the floor as it gives.</summary>
+        private static Vector3 TheSecondKey(Transform root) => new Journey(root, "Env_stoneDark", "Env_dirtDark")
+            .Note("THEY MAKE PRISONERS TRY THE LOCK").Gap()
+            .Fight("THE PEN BY THE LOCK", true, false, false, EnemyKind.PikeGuard, EnemyKind.Shade)
+            .Scene("second_suzu").Timed(24f, j => j.Bridge().Gap().Climb(null, true).Gap(), true)
+            .Fight("CHEST-DEEP", false, false, false, EnemyKind.Shade, EnemyKind.Shade)
+            .Rocks().Bridge()
+            .Clue("THE SECOND KEY", "THE LAST GUARD OF THE NAVE", EnemyKind.EliteWarrior, EnemyKind.Samurai)
+            .Barred("THE SECOND KEY", "THE KEY IS LIFTED — THE FLOOR GIVES")
+            .Timed(24f, j => j.Gap().Bridge().Climb().Gap(), true).Climb(null, true)
+            .End("second_end", "TheSecondKey", 383, "rock_tallC", "stump_old", "stump_round");
+
+        /// <summary>59: what it drags up, then the guardian itself.</summary>
+        private static Vector3 TheDrownedGuardian(Transform root) => new Journey(root, "Env_stoneDark", "Env_dirtDark")
+            .Note("THE WAY DOWN").Gap()
+            .Fight("SOMETHING STIRS IN THE DARK WATER", false, false, false, EnemyKind.Shade, EnemyKind.Shade)
+            .Climb(null, true).Bridge().Scene("guardian_wakes")
+            .Fight("THEY RISE FOR IT", true, false, false, EnemyKind.Shade, EnemyKind.Shade, EnemyKind.Shade)
+            .Rocks().Gap().Climb()
+            .Boss(EnemyKind.EliteWarrior, "drownedguardian", "DROWNED GUARDIAN", "IT IS IN THE WATER WITH YOU", "", true, 1.5f, "guardian_blood")
+            .End("guardian_end", "DrownedGuardian", 389, "rock_largeA", "stump_old", "rock_tallC");
+
+        /// <summary>60: no fight; the walk to the message and the walk back, changed.</summary>
+        private static Vector3 TruthBeneath(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
+            .Note("THE TEMPLE IS QUIET").Gap().Climb(null, true).Note("TEN YEARS, AND NOBODY CAME THIS FAR").Bridge()
+            .Rocks().Scene("father_message").Note("THE WAY BACK").Gap().Climb().Scene("truth_changed")
+            .Bridge().Climb(null, true).Gap()
+            .End("truth_end", "TruthBeneath", 397, "rock_tallC", "rock_largeA", "stump_old");
+
         private static Vector3 ForestJourney(Transform root)
         {
             const float L = 232f;
@@ -1954,167 +2032,7 @@ namespace Emberline.EditorTools
 
         // ============================================================ pilot arrival
 
-        /// <summary>Down over the burnt roofs into Yorune: no enemy, only the village coming apart.</summary>
-        private static Vector3 BuildArrival(Transform root)
-        {
-            const float L = 84f;
-            var w = new W(root, L, "Env_woodDark", "Env_woodBarkDark");
-            var floor = root.gameObject.AddComponent<SectionFloor>();
-            var dir = root.gameObject.AddComponent<SectionDirector>();
-
-            w.Box("Below", new Vector3(L * 0.5f, -14f, 20f), new Vector3(L + 260f, 1f, 160f), "Env_dirtDark", collide: false);
-            w.Slab(-6f, 12f, 5f);
-            w.Pit(12f, 24f);
-            Planks(w, 14f, 18f, 4.2f);
-            Planks(w, 19f, 22f, 3.4f);
-            w.Slab(24f, 36f, 3f);
-            Rock(w, 31f, 3f, 0f);
-            w.Pit(36f, 39f);
-            w.Slab(39f, 50f, 2f);
-            Blade(w, 45f, 2f, 0f);
-            w.Ramp(50f, 58f, 2f, 0f, "Env_woodBarkDark");
-            w.Slab(58f, L, 0f, "Env_dirtDark", "Env_stoneDark");
-            w.Exit(76f, 0f, "YORUNE");
-
-            w.Checkpoint(5f, 5f);
-            w.Checkpoint(25f, 3f);
-            w.Checkpoint(40f, 2f);
-            w.Checkpoint(59f, 0f);
-            w.Say(7f, 5f, "THE ROOFS ARE ALL THAT IS LEFT — RUN");
-
-            w.Prop("jpk_minka_m", new Vector3(8f, -1f, 9f), 180f, 1.5f);
-            w.Prop("jpk_minka_l", new Vector3(30f, -2f, 11f), 180f, 1.5f);
-            w.Prop("jpk_minka_s", new Vector3(46f, -2f, 9f), 180f, 1.5f);
-            w.Prop("jpk_yagura", new Vector3(62f, -1f, 13f), 180f, 1.4f);
-            w.Prop("jpk_minka_m", new Vector3(74f, 0f, 9f), 180f, 1.4f);
-            for (var x = 62f; x < L; x += 7f) w.Prop("town_wall-broken", new Vector3(x, 0f, 3.2f), 0f, 2.6f);
-            Backdrop(w, L, 41, new[] { "qn_pine_5", "qn_matsu_3", "qn_pine_2", "qn_broad_3" }, 5f, 14f, 34f, -3f);
-            w.Box("Yards", new Vector3(L * 0.5f, -3.6f, 27f), new Vector3(L + 120f, 1f, 47f), "Env_dirt", collide: false);
-            Hills(w, L, new[] { "rock_largeB", "rock_tallC" }, -8f);
-
-            var spawn = new Vector3(3f, 5.15f, 0f);
-            w.Finish(spawn, floor, dir);
-            w.Validate("Arrival");
-            return spawn;
-        }
-
         // ============================================================ ruined village
 
-        private static Vector3 BuildRuins(Transform root)
-        {
-            const float L = 160f;
-            var w = new W(root, L, "Env_dirtDark", "Env_stoneDark");
-            var floor = root.gameObject.AddComponent<SectionFloor>();
-            var dir = root.gameObject.AddComponent<SectionDirector>();
-
-            w.Box("Cellar", new Vector3(L * 0.5f, -14f, 20f), new Vector3(L + 260f, 1f, 160f), "Env_dirtDark", collide: false);
-
-            w.Slab(-6f, 60f, 0f);
-            w.Pit(60f, 78f);
-            w.Slab(78f, L, 0f);
-
-            // A. The guarded pass: two spears on the road, an archer on the roof above.
-            w.Platform(38f, 46f, 3.4f);
-            w.Box("Crates", new Vector3(35.4f, 0.7f, 0f), new Vector3(2.4f, 1.4f, 2.4f), "Env_wood");
-            w.Spans.Add(new SectionFloor.Span { s0 = 34.2f, s1 = 36.6f, y0 = 1.4f, y1 = 1.4f });
-            var a = w.Trigger("Encounter_Pass", SectionTrigger.Kind.Encounter, 25f, 0f, 2f);
-            a.banner = "THE PASS IS HELD";
-            a.clearedBanner = "THE PASS IS OPEN";
-            a.leash = new Vector2(37.4f, 47f);
-            a.spawns = new[]
-            {
-                new SectionTrigger.Spawn { kind = EnemyKind.PikeGuard, position = new Vector3(40f, 0.05f, 0f), alert = true },
-                new SectionTrigger.Spawn { kind = EnemyKind.PikeGuard, position = new Vector3(43f, 0.05f, 0f), alert = true },
-                new SectionTrigger.Spawn { kind = EnemyKind.Ranged, position = new Vector3(44f, 3.45f, 0f), alert = true },
-            };
-
-            // B. Blades in the broken hall, then a bridge that collapses under fire.
-            Blade(w, 52f, 0f, 0f);
-            w.Platform(66f, 73f, 3.4f);
-            Planks(w, 62f, 66f, 0f);
-            Planks(w, 66.8f, 70.8f, 0f);
-            Planks(w, 71.6f, 75.6f, 0f);
-            var b = w.Trigger("Encounter_Bridge", SectionTrigger.Kind.Encounter, 60.5f, 0f, 1.5f);
-            b.banner = "THE BRIDGE GIVES — AND THEY ARE WAITING";
-            b.leash = new Vector2(76.4f, 100f);   // the far bank: never onto the planks
-            var roof = w.Trigger("Encounter_BridgeRoof", SectionTrigger.Kind.Encounter, 60.5f, 0f, 1.5f);
-            roof.leash = new Vector2(66.4f, 72.6f);
-            roof.clearedBanner = "THE ROOF IS QUIET";
-            roof.spawns = new[]
-            {
-                new SectionTrigger.Spawn { kind = EnemyKind.Ranged, position = new Vector3(70f, 3.45f, 0f), alert = true },
-            };
-            b.spawns = new[]
-            {
-                new SectionTrigger.Spawn { kind = EnemyKind.Bandit, position = new Vector3(84f, 0.05f, 0f), alert = true },
-                new SectionTrigger.Spawn { kind = EnemyKind.Bandit, position = new Vector3(87f, 0.05f, 0f), alert = true },
-            };
-
-            // C. Ambush: fast and heavy from behind, an archer ahead on a roof.
-            w.Platform(106f, 114f, 3.4f);
-            var c = w.Trigger("Encounter_Ambush", SectionTrigger.Kind.Encounter, 98f, 0f, 1.5f);
-            c.banner = "AMBUSH!";
-            c.clearedBanner = "THEY ARE DOWN";
-            c.leash = new Vector2(80f, 116f);
-            c.spawns = new[]
-            {
-                new SectionTrigger.Spawn { kind = EnemyKind.Assassin, position = new Vector3(88f, 0.05f, 0f), alert = true },
-                new SectionTrigger.Spawn { kind = EnemyKind.RaiderAxe, position = new Vector3(85f, 0.05f, 0f), alert = true },
-                new SectionTrigger.Spawn { kind = EnemyKind.Ranged, position = new Vector3(110f, 3.45f, 0f), alert = true },
-            };
-
-            // D. The duel: both ends close until the samurai is down.
-            var gates = new GameObject("DuelGates");
-            gates.transform.SetParent(root, false);
-            w.Box("GateBack", new Vector3(118f, 2.2f, 0f), new Vector3(0.8f, 4.4f, 6f), "Env_woodBark", parent: gates.transform);
-            w.Box("GateFront", new Vector3(144f, 2.2f, 0f), new Vector3(0.8f, 4.4f, 6f), "Env_woodBark", parent: gates.transform);
-            gates.SetActive(false);
-            var d = w.Trigger("Encounter_Duel", SectionTrigger.Kind.Encounter, 120f, 0f, 1.5f);
-            d.banner = "A SAMURAI BARS THE ROAD";
-            d.clearedBanner = "THE ROAD IS OPEN";
-            d.leash = new Vector2(120f, 142f);
-            d.gate = gates;
-            d.spawns = new[]
-            {
-                new SectionTrigger.Spawn { kind = EnemyKind.Samurai, position = new Vector3(134f, 0.05f, 0f), alert = true },
-            };
-
-            w.Exit(150f, 0f, "THE ROAD NORTH IS OPEN");
-
-            w.Checkpoint(22f, 0f);
-            w.Checkpoint(57f, 0f);
-            w.Checkpoint(79f, 0f);
-            w.Checkpoint(94f, 0f);
-            w.Checkpoint(116f, 0f);
-
-            // Ruins: broken walls and a gutted house behind the rail, carts and
-            // fences in front, dead pines against the sky.
-            for (var x = 6f; x < L; x += 11f)
-            {
-                var wall = x % 22f < 11f ? "town_wall-broken" : "town_wall-wood-broken";
-                w.Prop(wall, new Vector3(x, 0f, 3.2f), 0f, 2.6f);
-            }
-            w.Prop("jpk_minka_m", new Vector3(20f, 0f, 9f), 180f, 1.4f);
-            w.Prop("jpk_minka_l", new Vector3(54f, 0f, 11f), 180f, 1.4f);
-            w.Prop("jpk_minka_s", new Vector3(96f, 0f, 9f), 180f, 1.4f);
-            w.Prop("jpk_minka_m", new Vector3(128f, 0f, 10f), 180f, 1.4f);
-            w.Prop("jpk_yagura", new Vector3(76f, 0f, 14f), 180f, 1.3f);
-            w.Prop("town_cart", new Vector3(14f, 0f, -3.2f), 30f, 1.8f);
-            w.Prop("jp_lantern_stand", new Vector3(28f, 0f, -2.9f), 0f, 1.6f);
-            w.Prop("town_fence", new Vector3(100f, 0f, -3.2f), 0f, 2f);
-            w.Prop("weaponrack", new Vector3(131f, 0f, -3f), 160f, 1.6f);
-            Backdrop(w, L, 29, new[] { "qn_pine_5", "qn_matsu_3", "qn_pine_2", "qn_matsu_1", "qn_broad_3" }, 6f, 15f, 36f, -0.1f);
-            w.Box("Yards", new Vector3(L * 0.5f, -0.6f, 27f), new Vector3(L + 120f, 1f, 47f), "Env_dirt", collide: false);
-            Hills(w, L, new[] { "rock_largeB", "rock_tallC", "rock_largeE" }, -6f);
-            Foreground(w, L, 9);
-
-            w.Say(4f, 0f, "THE VILLAGE BURNED — SOMEONE STILL HOLDS THE ROAD");
-            w.Say(52f, 0f, "THE BEAM STILL SWINGS");
-
-            var spawn = new Vector3(4f, 0.15f, 0f);
-            w.Finish(spawn, floor, dir);
-            w.Validate("Ruins");
-            return spawn;
-        }
     }
 }

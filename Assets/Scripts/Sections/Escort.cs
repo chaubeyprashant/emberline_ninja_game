@@ -33,7 +33,7 @@ namespace Emberline.Sections
                 if (member != null) Destroy(member);
                 _rig = _figure.GetComponentInChildren<CharacterRig>();
                 _x = from - 4f;
-                SectionRuntime.Say($"{who} IS BEHIND YOU — CLEAR HIS WAY");
+                SectionRuntime.Say($"{who} IS BEHIND YOU — CLEAR THE WAY");
             }
 
             var goal = Mathf.Min(to - 7f, px - 2.5f);

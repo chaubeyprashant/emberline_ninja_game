@@ -22,14 +22,6 @@ namespace Emberline.EditorTools
         private const string Armed = "emberline.sectionscheck.armed";
         private static int _failed;
 
-        [MenuItem("Emberline/Check Section 1 (forest)")] public static void RunForest() => Begin(1, EmberSections.ForestScene);
-        [MenuItem("Emberline/Check Section 2 (ruins)")] public static void RunRuins() => Begin(2, EmberSections.RuinsScene);
-        [MenuItem("Emberline/Check Section 3 (boss)")] public static void RunBoss() => Begin(3, "Assets/Scenes/Rooftop.unity");
-
-        [MenuItem("Emberline/Check Pilot Mission")] public static void RunPilot() => Begin(4, EmberSections.ArrivalScene);
-
-        [MenuItem("Emberline/Check Mission 2")] public static void RunMission2() => Begin(5, "Assets/Scenes/Rooftop.unity");
-
         [MenuItem("Emberline/Check Level A")] public static void RunLevelA() => Begin(6, EmberSections.SideForest);
         [MenuItem("Emberline/Check Level B")] public static void RunLevelB() => Begin(7, EmberSections.SideFortress);
         [MenuItem("Emberline/Check Level C")] public static void RunLevelC() => Begin(8, EmberSections.SideMountain);
@@ -92,10 +84,25 @@ namespace Emberline.EditorTools
         [MenuItem("Emberline/Check Story Mission 43")] public static void RunStory43() => Begin(50, EmberSections.SideSunken);
         [MenuItem("Emberline/Check Story Mission 44")] public static void RunStory44() => Begin(51, EmberSections.SideHunters);
         [MenuItem("Emberline/Check Story Mission 45")] public static void RunStory45() => Begin(52, EmberSections.SidePatrol);
+        [MenuItem("Emberline/Check Story Mission 46")] public static void RunStory46() => Begin(53, EmberSections.SideReeds);
+        [MenuItem("Emberline/Check Story Mission 47")] public static void RunStory47() => Begin(54, EmberSections.SideGuide);
+        [MenuItem("Emberline/Check Story Mission 48")] public static void RunStory48() => Begin(55, EmberSections.SideRuin);
+        [MenuItem("Emberline/Check Story Mission 49")] public static void RunStory49() => Begin(56, EmberSections.SideChamber);
+        [MenuItem("Emberline/Check Story Mission 50")] public static void RunStory50() => Begin(57, EmberSections.SideKey);
+        [MenuItem("Emberline/Check Story Mission 51")] public static void RunStory51() => Begin(58, EmberSections.SideJournal);
+        [MenuItem("Emberline/Check Story Mission 52")] public static void RunStory52() => Begin(59, EmberSections.SideLastNight);
+        [MenuItem("Emberline/Check Story Mission 53")] public static void RunStory53() => Begin(60, EmberSections.SideBurning);
+        [MenuItem("Emberline/Check Story Mission 54")] public static void RunStory54() => Begin(61, EmberSections.SideSword);
+        [MenuItem("Emberline/Check Story Mission 55")] public static void RunStory55() => Begin(62, EmberSections.SideMother);
+        [MenuItem("Emberline/Check Story Mission 56")] public static void RunStory56() => Begin(63, EmberSections.SideAiko);
+        [MenuItem("Emberline/Check Story Mission 57")] public static void RunStory57() => Begin(64, EmberSections.SidePrisonWing);
+        [MenuItem("Emberline/Check Story Mission 58")] public static void RunStory58() => Begin(65, EmberSections.SideSecondKey);
+        [MenuItem("Emberline/Check Story Mission 59")] public static void RunStory59() => Begin(66, EmberSections.SideGuardian);
+        [MenuItem("Emberline/Check Story Mission 60")] public static void RunStory60() => Begin(67, EmberSections.SideTruth);
 
         private static int MissionOf(int section)
         {
-            for (var level = 1; level <= 45; level++) if (SectionDefs.ForStory(level) == section) return level;
+            for (var level = 1; level <= 60; level++) if (SectionDefs.ForStory(level) == section) return level;
             return 0;
         }
 
@@ -444,7 +451,7 @@ namespace Emberline.EditorTools
                 if (SectionRuntime.ShowResults) { yield return new WaitForSecondsRealtime(0.5f); Shot($"level{id}_complete"); }
                 Expect(SectionRuntime.ShowResults, $"completes with the ending and results (best x={best:0} of {rail.Length:0}, {Time.realtimeSinceStartup - start:0}s)");
                 Expect(rail.Length > 190f && camEnd - camStart > 150f, $"one continuous level, camera followed {camEnd - camStart:0} m");
-                Expect(SectionRuntime.Encounters >= (id == 34 ? 0 : 3), $"{SectionRuntime.Encounters} separate encounters along the route");
+                Expect(SectionRuntime.Encounters >= (id == 34 || id == 67 ? 0 : id == 59 ? 1 : id == 63 ? 2 : 3), $"{SectionRuntime.Encounters} separate encounters along the route");
                 Expect(airs >= 6, $"left the ground {airs} times (jumps, drops, climbs)");
                 Expect(maxZ < 0.6f, $"stayed on the gameplay plane (drift {maxZ:0.00} m)");
                 if (id >= 9)
@@ -465,7 +472,7 @@ namespace Emberline.EditorTools
                 Debug.Log($"[SECTIONS] info scenes={SectionDirector.StagedScenes} patrols={SectionRuntime.Patrols} report={SectionRuntime.Report.Replace('\n', '|')}");
                 if (id == 24) Debug.Log($"[SECTIONS] info runner escapes={Runner.Escapes}");
                 if (id == 39 || id == 41 || id == 48 || id == 50) Debug.Log($"[SECTIONS] info wagon escapes={Runner.Escapes} deadlines missed={Deadline.Missed}");
-                if (id == 25 || id == 32 || id == 49 || id == 50) Expect(SectionRuntime.PiecesNeeded >= 2 && SectionRuntime.Pieces == SectionRuntime.PiecesNeeded, $"every key piece found ({SectionRuntime.Pieces}/{SectionRuntime.PiecesNeeded})");
+                if (id == 25 || id == 32 || id == 49 || id == 50 || id == 58 || id == 62) Expect(SectionRuntime.PiecesNeeded >= 2 && SectionRuntime.Pieces == SectionRuntime.PiecesNeeded, $"every key piece found ({SectionRuntime.Pieces}/{SectionRuntime.PiecesNeeded})");
                 if (id == 12)
                 {
                     Expect(SectionDirector.StagedScenes >= 2, $"the opening and the boss's end play as staged scenes ({SectionDirector.StagedScenes})");

@@ -56,6 +56,21 @@ namespace Emberline.Sections
             new() { id = 50, hidden = true, results = true, title = "THE SUNKEN CAMP", scene = "Side_Sunken", openBeat = "sunken_open", stagedEnd = true, objective = "SEARCH THE SUNKEN CAMP" },
             new() { id = 51, hidden = true, results = true, title = "MARSH HUNTERS", scene = "Side_Hunters", openBeat = "hunters_open", stagedEnd = true, objective = "SURVIVE THE AMBUSH" },
             new() { id = 52, hidden = true, results = true, title = "THE MISSING PATROL", scene = "Side_Patrol", openBeat = "patrol_open", stagedEnd = true, objective = "FIND THE LOST PATROL" },
+            new() { id = 53, hidden = true, results = true, title = "THE REED VILLAGE", scene = "Side_Reeds", openBeat = "reed_open", stagedEnd = true, objective = "EARN THE VILLAGE" },
+            new() { id = 54, hidden = true, results = true, title = "THE OLD GUIDE", scene = "Side_Guide", openBeat = "guide_open", stagedEnd = true, objective = "GET NIRE TO THE TEMPLE STAIR" },
+            new() { id = 55, hidden = true, results = true, title = "BENEATH THE WATER", scene = "Side_Ruin", openBeat = "ruin_open", stagedEnd = true, objective = "OUTRUN THE FLOOD" },
+            new() { id = 56, hidden = true, results = true, title = "THE SEAL CHAMBER", scene = "Side_Chamber", openBeat = "chamber_open", stagedEnd = true, objective = "FIND THE FIRST KEY" },
+            new() { id = 57, hidden = true, results = true, title = "THE FIRST KEY", scene = "Side_Key", openBeat = "key_open", stagedEnd = true, objective = "ESCAPE WITH THE KEY" },
+            new() { id = 58, hidden = true, results = true, title = "FATHER'S JOURNAL", scene = "Side_Journal", openBeat = "journal_open", stagedEnd = true, objective = "FIND THE TORN PAGES" },
+            new() { id = 59, hidden = true, results = true, title = "THE LAST NIGHT", scene = "Side_LastNight", openBeat = "lastnight_open", stagedEnd = true, objective = "WALK YORUNE ONE LAST EVENING" },
+            new() { id = 60, hidden = true, results = true, title = "THE BURNING VILLAGE", scene = "Side_Burning", openBeat = "burning_open", stagedEnd = true, objective = "REACH FATHER'S DOOR" },
+            new() { id = 61, hidden = true, results = true, title = "THE SWORDMASTER", scene = "Side_Sword", openBeat = "sword_open", stagedEnd = true, objective = "HOLD THE DOOR" },
+            new() { id = 62, hidden = true, results = true, title = "MOTHER'S CHOICE", scene = "Side_Mother", openBeat = "mother_open", stagedEnd = true, objective = "LEAD THE LANTERN LINE OUT" },
+            new() { id = 63, hidden = true, results = true, title = "AIKO", scene = "Side_Aiko", openBeat = "aiko_open", stagedEnd = true, objective = "ESCAPE AS SHE DID" },
+            new() { id = 64, hidden = true, results = true, title = "THE PRISONER", scene = "Side_PrisonWing", openBeat = "prisoner_open", stagedEnd = true, objective = "FIND AIKO'S CELL" },
+            new() { id = 65, hidden = true, results = true, title = "THE SECOND KEY", scene = "Side_SecondKey", openBeat = "second_open", stagedEnd = true, objective = "RECOVER THE SECOND KEY" },
+            new() { id = 66, hidden = true, results = true, title = "THE DROWNED GUARDIAN", scene = "Side_Guardian", openBeat = "guardian_open", stagedEnd = true, objective = "END ITS WATCH" },
+            new() { id = 67, hidden = true, results = true, title = "THE TRUTH BENEATH YORUNE", scene = "Side_Truth", openBeat = "truth_open", stagedEnd = true, objective = "READ WHAT FATHER LEFT" },
             new() { id = 14, hidden = true, results = true, title = "THE BROKEN HOUSE", scene = "Side_Broken", objective = "THE BROKEN HOUSE" },
             new() { id = 15, hidden = true, results = true, title = "FATHER'S MARK", scene = "Side_Mark", objective = "FATHER'S MARK" },
             new() { id = 16, hidden = true, results = true, title = "THE GIRL IN RED", scene = "Side_Red", objective = "THE GIRL IN RED" },
@@ -79,20 +94,6 @@ namespace Emberline.Sections
             new() { id = 8, title = "C · MOUNTAIN ESCAPE", scene = "Side_Mountain", results = true,
                 blurb = "The Avalanche: run the collapsing path with the mountain coming down behind you.",
                 objective = "OUTRUN THE AVALANCHE" },
-            new() { id = 5, title = "LANTERNS — MISSION 2", scene = "Rooftop", pilot = "P02_Lanterns", pilotId = 902, level = 2,
-                blurb = "New mission 2: the lanterns, the silent forest and the toll-captain.", objective = "" },
-            new() { id = 4, title = "ASHES — NEW MISSION", scene = "Section_Arrival",
-                blurb = "Pilot: come down over the burnt roofs of Yorune, then the rebuilt first mission.",
-                objective = "COME DOWN INTO YORUNE" },
-            new() { id = 1, hidden = true, title = "FOREST TRAIL", scene = "Section_Forest",
-                blurb = "Side-scrolling parkour: a broken bridge, a climb, blades, falling rock, a collapsing walkway and a moving platform.",
-                objective = "CROSS THE FOREST TRAIL" },
-            new() { id = 2, hidden = true, title = "BROKEN VILLAGE", scene = "Section_Ruins",
-                blurb = "Side-scrolling combat: a guarded pass, archers on the roofs, an ambush and a duel among the ruins.",
-                objective = "FIGHT THROUGH THE RUINS" },
-            new() { id = 3, hidden = true, title = "THE CAPTAIN'S ROAD", scene = "Rooftop",
-                blurb = "Third-person exploration along the road, then a dedicated arena and a cinematic boss.",
-                objective = "FOLLOW THE ROAD TO THE CAMP" },
         };
 
         /// <summary>The side-scrolling level that plays a story mission, or 0 for none yet.</summary>
@@ -155,6 +156,21 @@ namespace Emberline.Sections
             43 => 50,  // THE SUNKEN CAMP
             44 => 51,  // MARSH HUNTERS
             45 => 52,  // THE MISSING PATROL
+            46 => 53,  // THE REED VILLAGE
+            47 => 54,  // THE OLD GUIDE
+            48 => 55,  // BENEATH THE WATER
+            49 => 56,  // THE SEAL CHAMBER
+            50 => 57,  // THE FIRST KEY
+            51 => 58,  // FATHER'S JOURNAL
+            52 => 59,  // THE LAST NIGHT
+            53 => 60,  // THE BURNING VILLAGE
+            54 => 61,  // THE SWORDMASTER
+            55 => 62,  // MOTHER'S CHOICE
+            56 => 63,  // AIKO
+            57 => 64,  // THE PRISONER
+            58 => 65,  // THE SECOND KEY
+            59 => 66,  // THE DROWNED GUARDIAN
+            60 => 67,  // THE TRUTH BENEATH YORUNE
             73 => 8,   // THE AVALANCHE
             75 => 7,   // THE SILENT GATE
             _ => 0,

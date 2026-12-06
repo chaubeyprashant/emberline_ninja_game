@@ -19,7 +19,7 @@ namespace Emberline.UI
     /// </summary>
     public class EmberHud : MonoBehaviour
     {
-        private enum Screen { None, Login, MenuRoot, Story, Fight, Bio, Skills, Codex, Briefing, Hud, Result, Weapons, Arms, March, Forge, Chapter, Wallet, Sections }
+        private enum Screen { None, Login, MenuRoot, Story, Fight, Bio, Skills, Codex, Briefing, Hud, Result, Weapons, Arms, March, Forge, Chapter, Wallet }
 
         private GameManager _gm;
         private Health _health;
@@ -608,7 +608,6 @@ namespace Emberline.UI
                 case Screen.March: BuildMarchBriefing(); break;
                 case Screen.Forge: BuildForge(); break;
                 case Screen.Wallet: BuildWallet(); break;
-                case Screen.Sections: BuildSections(); break;
                 case Screen.Briefing: BuildBriefing(); break;
                 case Screen.Hud: BuildHud(); AddTrackButton(); break;
                 case Screen.Result: BuildResult(); break;
@@ -749,11 +748,6 @@ namespace Emberline.UI
                 var cy = gridY - (i / 3) * (cardH + gap);
                 ModeCard(i + 1, label, sub, new Vector2(cx, cy), new Vector2(cardW, cardH), go);
             }
-
-            // Test builds only: the gameplay sections under construction.
-            if (Debug.isDebugBuild)
-                UiKit.MakeButton(_screenRoot, "SECTIONS (TEST)", new Vector2(0, 0), new Vector2(240, 150),
-                    new Vector2(260, 52), () => SetScreen(Screen.Sections), 15);
 
             // Above the cards: where coins go (the store) and where they come from.
             UiKit.MakeButton(_screenRoot, "STORE  ·  UPGRADE WITH YOUR COINS", new Vector2(0, 1),
@@ -3330,34 +3324,6 @@ namespace Emberline.UI
             }, () => Toast(AdFailed));
 
         // ------------------------------------------------------- ad offers
-
-        /// <summary>The playable gameplay sections (test builds): one card each.</summary>
-        private void BuildSections()
-        {
-            BuildEmberLayer();
-            ScreenHeader("TEST BUILD", "GAMEPLAY SECTIONS");
-            var all = System.Array.FindAll(Sections.SectionDefs.All, d => !d.hidden);
-            for (var i = 0; i < all.Length; i++)
-            {
-                var def = all[i];
-                var step = Mathf.Min(400f, 1540f / all.Length);
-                var x = (i - (all.Length - 1) * 0.5f) * step;
-                var card = UiKit.Rect(_screenRoot, "Section_" + def.id, new Vector2(0.5f, 0.5f), new Vector2(x, -20),
-                    new Vector2(step - 20f, 330));
-                UiKit.Surface(card, 0.7f);
-                UiKit.Label(card, def.title, 17, UiKit.Pale, new Vector2(0.5f, 1f), new Vector2(0, -40),
-                    new Vector2(step - 40f, 32), display: true);
-                UiKit.Paragraph(card, def.blurb, 14, UiKit.Dim, new Vector2(0.5f, 1f), new Vector2(0, -82),
-                    new Vector2(step - 50f, 150), TextAnchor.UpperCenter);
-                UiKit.MakeButton(card, "PLAY", new Vector2(0.5f, 0f), new Vector2(0, 48), new Vector2(200, 56),
-                    () =>
-                    {
-                        if (def.pilot != null) _gm.LaunchPilot(def.pilot, def.pilotId, def.level);
-                        else _gm.LaunchSection(def.id);
-                    }, 18, primary: true);
-            }
-            BackButton();
-        }
 
         private static readonly AdPlacement[] WalletOffers =
             { AdPlacement.DailyBonus, AdPlacement.TreasureChest, AdPlacement.FreeCoins };
