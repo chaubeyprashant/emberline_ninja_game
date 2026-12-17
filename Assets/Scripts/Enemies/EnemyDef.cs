@@ -134,6 +134,8 @@ namespace Emberline.Enemies
         public bool guardsWhenPostureLow;
         [Tooltip("Keeps itself between the player and the nearest ranged ally.")]
         public bool protectsRanged;
+        [Tooltip("Carries a shield: light hits from the front only wear down posture. Hit from behind, use a heavy, or break the guard.")]
+        public bool frontShield;
         [Tooltip("Backs away to recover when HP falls below this fraction. 0 never.")]
         [Range(0f, 1f)] public float retreatBelowHp;
         [Tooltip("Ranged only: distance at which it abandons the shot and runs.")]

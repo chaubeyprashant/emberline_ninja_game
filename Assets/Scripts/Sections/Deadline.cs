@@ -16,6 +16,11 @@ namespace Emberline.Sections
         public Transform water;
         public float rise = 3.4f;
         private float _rest;
+        [Tooltip("Someone to reach: the clock stops when this is broken open, not at the far end.")]
+        public Breakable save;
+        /// <summary>Fire that climbs as the time goes.</summary>
+        public Transform fire;
+        public static int Saved;
         private float _t;
         private int _call;
         private bool _done;
@@ -28,7 +33,14 @@ namespace Emberline.Sections
             if (_done || motor == null || GameManager.CinematicActive || SectionRuntime.ShowResults) return;
             var x = motor.transform.position.x;
             if (x < from) return;
-            if (x > to) { _done = true; SectionRuntime.Say("IN TIME"); return; }
+            if (fire != null) fire.localScale = new Vector3(1f, Mathf.Lerp(0.25f, 1.5f, _t / seconds), 1f);
+            if (save != null && save.Done)
+            {
+                _done = true; Saved++;
+                if (fire != null) fire.gameObject.SetActive(false);
+                return;
+            }
+            if (save == null && x > to) { _done = true; SectionRuntime.Say("IN TIME"); return; }
             if (_t == 0f)
             {
                 SectionRuntime.Say(startText);

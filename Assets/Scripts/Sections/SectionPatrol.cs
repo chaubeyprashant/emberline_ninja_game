@@ -12,7 +12,10 @@ namespace Emberline.Sections
     /// </summary>
     public class SectionPatrol : MonoBehaviour
     {
-        private const float Speed = 1.6f, Sight = 8f, CrouchSight = 3.5f, Hearing = 1.6f;
+        [Tooltip("Walking speed, how far he sees ahead (and crouched), how close he hears, and how far his shout carries.")]
+        public float speed = 1.6f, sight = 8f, crouchSight = 3.5f, hearing = 1.6f, alertRadius = 12f;
+        /// <summary>Guards woken by another guard's shout (for the AI checks).</summary>
+        public static int Relays;
         private SectionRail _rail;
         private EnemyBrain _brain;
         private CharacterRig _rig;
@@ -20,9 +23,10 @@ namespace Emberline.Sections
 
         public bool Walking => enabled && _brain != null && _brain.Scripted;
 
-        public static void Attach(EnemyBrain brain, SectionRail rail, float range)
+        public static void Attach(EnemyBrain brain, SectionRail rail, float range, float sight = 0f)
         {
             if (!brain.TryGetComponent(out SectionPatrol p)) p = brain.gameObject.AddComponent<SectionPatrol>();
+            if (sight > 0f) { p.sight = sight; p.crouchSight = sight * 0.45f; }
             var s = rail.Project(brain.transform.position);
             p._rail = rail; p._brain = brain; p._a = s - range; p._b = s + range; p._dir = -1f;
             p._rig = brain.GetComponentInChildren<CharacterRig>();
@@ -40,7 +44,7 @@ namespace Emberline.Sections
             var s = _rail.Project(transform.position);
             var tan = _rail.Tangent(transform.position);
             if (s > _b) _dir = -1f; else if (s < _a) _dir = 1f;
-            var next = transform.position + tan * (_dir * Speed * Time.deltaTime);
+            var next = transform.position + tan * (_dir * speed * Time.deltaTime);
             next.y = Ground.HeightAt(transform.position);
             transform.position = next;
             transform.rotation = Quaternion.LookRotation(tan * _dir);
@@ -48,9 +52,9 @@ namespace Emberline.Sections
 
             var dx = _rail.Project(motor.transform.position) - s;
             var level = Mathf.Abs(motor.transform.position.y - transform.position.y) < 2f;
-            var sight = motor.Crouched ? CrouchSight : Sight;
-            if (_brain.Hp < _hp - 0.1f || level && (dx * _dir > 0f && Mathf.Abs(dx) < sight
-                                                    || Mathf.Abs(dx) < Hearing && !motor.Crouched))
+            var see = motor.Crouched ? crouchSight : sight;
+            if (_brain.Hp < _hp - 0.1f || level && (dx * _dir > 0f && Mathf.Abs(dx) < see
+                                                    || Mathf.Abs(dx) < hearing && !motor.Crouched))
                 Wake(true);
         }
 
@@ -63,8 +67,23 @@ namespace Emberline.Sections
             _brain.Alert();
             if (!spread) return;
             SectionRuntime.Say("SPOTTED");
+            Sfx3D.EnemyVoice(transform.position + Vector3.up * 1.4f, Sfx3D.Voice.Alert);
             foreach (var other in FindObjectsByType<SectionPatrol>(FindObjectsSortMode.None))
-                if (other != this && Vector3.Distance(other.transform.position, transform.position) < 12f) other.Wake(false);
+                if (other != this && other.Walking && Vector3.Distance(other.transform.position, transform.position) < alertRadius)
+                {
+                    other.Wake(false);
+                    Relays++;
+                    UI.FloatingText.Spawn(other.transform.position + Vector3.up * 2.3f, "!", new Color(1f, 0.55f, 0.3f), 1.2f);
+                }
+            // Sleepers and stationary watchers hear the shout too.
+            foreach (var e in EnemyBrain.Active)
+                if (e != null && e != _brain && !e.Dead && e.Unaware && !e.Scripted
+                    && Vector3.Distance(e.transform.position, transform.position) < alertRadius)
+                {
+                    e.Alert();
+                    Relays++;
+                    UI.FloatingText.Spawn(e.transform.position + Vector3.up * 2.3f, "!", new Color(1f, 0.55f, 0.3f), 1.2f);
+                }
         }
 
         private void OnDisable() { if (_brain != null) _brain.Scripted = false; }

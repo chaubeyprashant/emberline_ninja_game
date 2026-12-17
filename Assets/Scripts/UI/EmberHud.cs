@@ -717,6 +717,15 @@ namespace Emberline.UI
             UiKit.MakeButton(_screenRoot, "THE VALLEY", new Vector2(0, 0), new Vector2(690, 34),
                 new Vector2(156, 52), () => _gm.LaunchExplore(), 16);
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            UiKit.MakeButton(_screenRoot, "COMBAT TRIAL", new Vector2(0, 0), new Vector2(1010, 34),
+                new Vector2(180, 52), () => _gm.LaunchSection(116), 16);
+            UiKit.MakeButton(_screenRoot, "HAZARD TRIAL", new Vector2(0, 0), new Vector2(1010, 94),
+                new Vector2(180, 52), () => _gm.LaunchSection(119), 16);
+            UiKit.MakeButton(_screenRoot, "ENEMY TRIAL", new Vector2(0, 0), new Vector2(1010, 154),
+                new Vector2(180, 52), () => _gm.LaunchSection(121), 16);
+#endif
+
             UiKit.MakeButton(_screenRoot, "LOGOUT", new Vector2(0, 0), new Vector2(840, 34),
                 new Vector2(144, 52), () => 
                 { 
@@ -3234,6 +3243,14 @@ namespace Emberline.UI
             UiKit.Label(_screenRoot,
                 $"{t / 60}:{t % 60:00}   ·   {_gm.Kills} defeated   ·   {Mathf.RoundToInt(_gm.DamageTaken)} damage taken",
                 14, UiKit.Dim, new Vector2(0.5f, 1), new Vector2(0, -190), new Vector2(800, 20));
+
+            if (_gm.ModeNow == LaunchMode.Section)
+            {
+                UiKit.Label(_screenRoot, Sections.SectionRuntime.RetryLine(), 16, UiKit.EmberBright,
+                    new Vector2(0.5f, 1), new Vector2(0, -222), new Vector2(900, 24));
+                UiKit.Label(_screenRoot, Sections.SectionRuntime.Advice(), 15, UiKit.Pale,
+                    new Vector2(0.5f, 1), new Vector2(0, -250), new Vector2(900, 24));
+            }
 
             var defeatButtons = new System.Collections.Generic.List<(string label, System.Action action)>();
             if (_gm.CanRevive)

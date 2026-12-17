@@ -17,6 +17,8 @@ namespace Emberline.Sections
             public string openBeat = "";
             /// <summary>The ending beat plays as a cinematic too.</summary>
             public bool stagedEnd;
+            /// <summary>Fought with the skill-combat rules (the prototype).</summary>
+            public bool skill;
         }
 
         public static readonly Def[] All =
@@ -24,7 +26,7 @@ namespace Emberline.Sections
             new() { id = 18, hidden = true, results = true, title = "THE SUPPLY ROUTE", scene = "Side_Supply", openBeat = "supply_open", stagedEnd = true, objective = "FOLLOW THE WAGONS AND BURN ONE" },
             new() { id = 19, hidden = true, results = true, title = "SILENT CARGO", scene = "Side_Cargo", openBeat = "cargo_open", stagedEnd = true, objective = "REACH THE CARGO WITHOUT WAKING THE ROAD" },
             new() { id = 20, hidden = true, results = true, title = "THE BROKEN VILLAGE", scene = "Side_Ashfall", openBeat = "ashfall_open", stagedEnd = true, objective = "SEARCH ASHFALL" },
-            new() { id = 21, hidden = true, results = true, title = "THE SURVIVOR", scene = "Side_Survivor", openBeat = "survivor_cellar", stagedEnd = true, objective = "GET OUT AND HOLD THE ROAD" },
+            new() { id = 21, hidden = true, results = true, title = "THE SURVIVOR", scene = "Side_Survivor", openBeat = "survivor_cellar", stagedEnd = true, objective = "GET FUMI AND THE LEDGER OUT" },
             new() { id = 22, hidden = true, results = true, title = "HIDDEN ROAD", scene = "Side_Hidden", openBeat = "road_open", stagedEnd = true, objective = "FOLLOW THE HIDDEN ROAD TO THE TOWER" },
             new() { id = 23, hidden = true, results = true, title = "WATCHFIRE", scene = "Side_Watchfire", openBeat = "watch_open", stagedEnd = true, objective = "TAKE THE WATCHTOWER AND HOLD IT" },
             new() { id = 24, hidden = true, results = true, title = "THE MESSENGER", scene = "Side_Messenger", openBeat = "messenger_open", stagedEnd = true, objective = "RUN THE MESSENGER DOWN" },
@@ -33,7 +35,7 @@ namespace Emberline.Sections
             new() { id = 27, hidden = true, results = true, title = "THE SECOND LANTERN", scene = "Side_Lantern2", openBeat = "lantern2_open", stagedEnd = true, objective = "LIGHT THE TOWERS AND BREAK THE SQUAD" },
             new() { id = 28, hidden = true, results = true, title = "THE HUNTER", scene = "Side_Hunter", openBeat = "hunter_open", stagedEnd = true, objective = "GET OUT OF ITS GROUND" },
             new() { id = 29, hidden = true, results = true, title = "NO FOOTPRINTS", scene = "Side_Footprints", openBeat = "nofoot_open", stagedEnd = true, objective = "CROSS THE CAMP UNSEEN" },
-            new() { id = 30, hidden = true, results = true, title = "BLOOD ON SNOW", scene = "Side_Snow", openBeat = "snow_open", stagedEnd = true, objective = "READ THE CLEARING" },
+            new() { id = 30, hidden = true, results = true, title = "BLOOD ON SNOW", scene = "Side_Snow", openBeat = "snow_open", stagedEnd = true, objective = "READ THE THREE SIGNS IN THE CLEARING" },
             new() { id = 31, hidden = true, results = true, title = "THE THREE BLADES", scene = "Side_Blades", openBeat = "blades_open", stagedEnd = true, objective = "DEFEAT THE THREE BLADES" },
             new() { id = 32, hidden = true, results = true, title = "THE SILENT CAMP", scene = "Side_Camp", openBeat = "camp_open", stagedEnd = true, objective = "SET THREE FIRES AND LEAVE" },
             new() { id = 33, hidden = true, results = true, title = "THE BLIND PATH", scene = "Side_Blind", openBeat = "blind_open", stagedEnd = true, objective = "FOLLOW THE THREAD THROUGH THE FOG" },
@@ -49,7 +51,7 @@ namespace Emberline.Sections
             new() { id = 43, hidden = true, results = true, title = "THE BLACKSMITH", scene = "Side_Blacksmith", openBeat = "smith_open", stagedEnd = true, objective = "GET THE SMITH OUT" },
             new() { id = 44, hidden = true, results = true, title = "THE SIEGE", scene = "Side_Siege", openBeat = "siege_open", stagedEnd = true, objective = "HOLD THE THREE GATES" },
             new() { id = 45, hidden = true, results = true, title = "THE HUNTER RETURNS", scene = "Side_GoroHunt", openBeat = "hunt_open", stagedEnd = true, objective = "OUTRUN GORO" },
-            new() { id = 46, hidden = true, results = true, title = "THE MOUNTAIN GATE", scene = "Side_Gate", openBeat = "gate_open", stagedEnd = true, objective = "BURN THE GATE AND TAKE IT" },
+            new() { id = 46, hidden = true, results = true, title = "THE MOUNTAIN GATE", scene = "Side_Gate", openBeat = "gate_open", stagedEnd = true, objective = "TOPPLE THE TOWERS, BURN THE GATE, BREAK IN" },
             new() { id = 47, hidden = true, results = true, title = "GORO'S END", scene = "Side_GoroEnd", openBeat = "goro_open", stagedEnd = true, objective = "END IT" },
             new() { id = 48, hidden = true, results = true, title = "THE DROWNED ROAD", scene = "Side_Drowned", openBeat = "road41_open", stagedEnd = true, objective = "CROSS BEFORE THE TIDE CLOSES" },
             new() { id = 49, hidden = true, results = true, title = "VOICES IN THE FOG", scene = "Side_Voices", openBeat = "fog_open", stagedEnd = true, objective = "FIND THE THREE VOICES" },
@@ -76,15 +78,50 @@ namespace Emberline.Sections
             new() { id = 70, hidden = true, results = true, title = "NO HONOR", scene = "Side_NoHonor", openBeat = "nohonor_open", stagedEnd = true, objective = "SURVIVE THE RING" },
             new() { id = 71, hidden = true, results = true, title = "THE FALLEN SOLDIER", scene = "Side_Fallen", openBeat = "fallen_open", stagedEnd = true, objective = "LEARN WHO JIN WAS" },
             new() { id = 72, hidden = true, results = true, title = "KUROGANE'S MEN", scene = "Side_Men", openBeat = "men_open", stagedEnd = true, objective = "BREAK JIN'S UNIT" },
-            new() { id = 73, hidden = true, results = true, title = "THE DUELIST", scene = "Side_Duelist", openBeat = "duelist_open", stagedEnd = true, objective = "WIN THE DUEL" },
+            new() { id = 73, hidden = true, results = true, title = "THE DUELIST", scene = "Side_Duelist", openBeat = "duelist_open", stagedEnd = true, objective = "WIN THREE BOUTS ON AGREED TERMS" },
             new() { id = 74, hidden = true, results = true, title = "THE BROKEN MASK", scene = "Side_Mask", openBeat = "mask_open", stagedEnd = true, objective = "SAVE JIN'S HOUSE" },
-            new() { id = 75, hidden = true, results = true, title = "THE CONFESSION", scene = "Side_Confession", openBeat = "confess_refused", stagedEnd = true, objective = "SURVIVE THE MEETING" },
+            new() { id = 75, hidden = true, results = true, title = "THE CONFESSION", scene = "Side_Confession", openBeat = "confess_refused", stagedEnd = true, objective = "SURVIVE, THEN GET OUT BEFORE THE PASS SHUTS" },
             new() { id = 76, hidden = true, results = true, title = "LAST WARNING", scene = "Side_Warning", openBeat = "warning_nire", stagedEnd = true, objective = "HOLD THE CASTLE STEPS" },
+            new() { id = 86, hidden = true, results = true, title = "THE MOUNTAIN ROAD", scene = "Side_MountainRoad", openBeat = "ascent_open", stagedEnd = true, objective = "CLIMB TO THE CAMP ABOVE" },
+            new() { id = 87, hidden = true, results = true, title = "THE FROZEN CAMP", scene = "Side_FrozenCamp", openBeat = "guns_open", stagedEnd = true, objective = "SPIKE THE GUNS THAT COVER THE ROAD" },
+            new() { id = 88, hidden = true, results = true, title = "THE OUTER WALL", scene = "Side_OuterWall", openBeat = "wall_open", stagedEnd = true, objective = "BREAK THROUGH THE OUTER WALL" },
+            new() { id = 89, hidden = true, results = true, title = "THE PRISON TOWER", scene = "Side_PrisonTower", openBeat = "tower_open", stagedEnd = true, objective = "REACH KANTA UNSEEN, THEN BRING HIM DOWN" },
+            new() { id = 90, hidden = true, results = true, title = "THE EMPTY CELL", scene = "Side_EmptyCell", openBeat = "records_open", stagedEnd = true, objective = "READ THE RECORDS BEFORE THEY BURN" },
+            new() { id = 91, hidden = true, results = true, title = "THE IRON GUARD", scene = "Side_IronGuard", openBeat = "iron_open", stagedEnd = true, objective = "BEAT THE IRON GUARD IN HIS YARD" },
+            new() { id = 92, hidden = true, results = true, title = "THE INNER GATE", scene = "Side_InnerGate", openBeat = "inner_open", stagedEnd = true, objective = "FACE COMMANDER HOSHU" },
+            new() { id = 93, hidden = true, results = true, title = "THE WARLORD'S HALL", scene = "Side_WarlordsHall", openBeat = "hall_open", stagedEnd = true, objective = "SEARCH THE WARLORD'S HALL" },
+            new() { id = 94, hidden = true, results = true, title = "YOU CAME", scene = "Side_YouCame", openBeat = "reunion_open", stagedEnd = true, objective = "GET AIKO OUT" },
+            new() { id = 95, hidden = true, results = true, title = "THE LONG NIGHT", scene = "Side_LongNight", openBeat = "longnight_open", stagedEnd = true, objective = "HOLD THE STAIR UNTIL DAWN" },
+            new() { id = 96, hidden = true, results = true, title = "THE PRISONER", scene = "Side_AikoEscape", openBeat = "escape_open", stagedEnd = true, objective = "GET AIKO OUT OF THE FORTRESS" },
+            new() { id = 97, hidden = true, results = true, title = "THE BETRAYAL", scene = "Side_TheBetrayal", openBeat = "mutiny_open", stagedEnd = true, objective = "SURVIVE THE MUTINY, FIND WHO LEADS IT" },
+            new() { id = 98, hidden = true, results = true, title = "THE SEAL'S DOOR", scene = "Side_SealsDoor", openBeat = "sealdoor_open", stagedEnd = true, objective = "REACH THE ANCIENT CHAMBER" },
+            new() { id = 99, hidden = true, results = true, title = "FATHER'S FINAL MESSAGE", scene = "Side_FathersFinalMessage", openBeat = "final_open", stagedEnd = true, objective = "HEAR YOUR FATHER'S LAST WORD" },
+            new() { id = 100, hidden = true, results = true, title = "THE MEANING OF THE SEAL", scene = "Side_MeaningOfTheSeal", openBeat = "meaning_open", stagedEnd = true, objective = "READ THE THREE CARVINGS" },
+            new() { id = 101, hidden = true, results = true, title = "KAGEHIRA'S TRUTH", scene = "Side_KagehirasTruth", openBeat = "serpent88_open", stagedEnd = true, objective = "ENDURE, AND HEAR HIM OUT" },
+            new() { id = 102, hidden = true, results = true, title = "THE FINAL MARCH", scene = "Side_FinalMarch", openBeat = "march_open", stagedEnd = true, objective = "HOLD THE FORTRESS AGAINST THE ARMY" },
+            new() { id = 103, hidden = true, results = true, title = "THE DOOR OPENS", scene = "Side_DoorOpens", openBeat = "opens_open", stagedEnd = true, objective = "REACH THE CHAMBER BEFORE HE OPENS IT" },
+            new() { id = 104, hidden = true, results = true, title = "THE BURNING FORTRESS", scene = "Side_BurningFortress", openBeat = "burnfort_open", stagedEnd = true, objective = "GET AIKO OUT BEFORE IT FALLS" },
+            new() { id = 105, hidden = true, results = true, title = "THE LAST ARMY", scene = "Side_LastArmy", openBeat = "lastarmy_open", stagedEnd = true, objective = "BREAK THE LAST OF HIS ARMY" },
+            new() { id = 106, hidden = true, results = true, title = "THE SUMMIT ROAD", scene = "Side_SummitRoad", openBeat = "summit_open", stagedEnd = true, objective = "CLIMB TO THE SUMMIT GATE" },
+            new() { id = 107, hidden = true, results = true, title = "THE FINAL GUARD", scene = "Side_FinalGuard", openBeat = "finalguard_open", stagedEnd = true, objective = "DEFEAT HIS LAST CAPTAIN" },
+            new() { id = 108, hidden = true, results = true, title = "THE SERPENT'S SHADOW", scene = "Side_SerpentsShadow", openBeat = "shadow_open", stagedEnd = true, objective = "OUTLAST KAGEHIRA'S AMBUSH" },
+            new() { id = 109, hidden = true, results = true, title = "NO WAY BACK", scene = "Side_NoWayBack", openBeat = "noway_open", stagedEnd = true, objective = "FIGHT ALONE TO THE CHAMBER STAIR" },
+            new() { id = 110, hidden = true, results = true, title = "FATHER AND SON", scene = "Side_FatherAndSon", openBeat = "fatherson_open", stagedEnd = true, objective = "HEAR THE TRUTH, THEN REFUSE HIM" },
+            new() { id = 111, hidden = true, results = true, title = "THE BLACK SEAL", scene = "Side_BlackSeal", openBeat = "seal98_open", stagedEnd = true, objective = "CROSS THE CHAMBER BEFORE IT FLOODS" },
+            new() { id = 112, hidden = true, results = true, title = "KAGACHI", scene = "Side_KagachiEnd", openBeat = "kagachi_open", stagedEnd = true, objective = "DEFEAT KAGEHIRA" },
+            new() { id = 113, hidden = true, results = true, title = "EMBERLINE", scene = "Side_EmberlineDawn", openBeat = "dawn_open", stagedEnd = true, objective = "WALK HOME" },
+            new() { id = 115, hidden = true, results = true, title = "BOSS TEST WARLORD", scene = "Side_Proving", objective = "BOSS TEST" },
+            new() { id = 116, hidden = true, results = true, skill = true, title = "COMBAT TRIAL", scene = "Side_Trial", objective = "READ THE MARK, THEN ANSWER IT" },
+            new() { id = 117, hidden = true, results = true, title = "DUEL CHECK", scene = "Side_Proving", objective = "DUEL CHECK" },
+            new() { id = 121, hidden = true, results = true, skill = true, title = "ENEMY TRIAL", scene = "Side_Squads", objective = "FIND THE ANSWER TO EACH OF THEM" },
+            new() { id = 119, hidden = true, results = true, title = "HAZARD TRIAL", scene = "Side_Hazards", objective = "WATCH THE ROAD, THEN MOVE" },
+            new() { id = 118, hidden = true, results = true, title = "MARK CHECK", scene = "Side_Proving", objective = "MARK CHECK" },
+            new() { id = 114, hidden = true, results = true, title = "POLISH CHECK", scene = "Side_Proving", objective = "POLISH CHECK" },
             new() { id = 77, hidden = true, results = true, title = "KUROGANE", scene = "Side_Kurogane", openBeat = "kurogane_open", stagedEnd = true, objective = "THE LAST EXCHANGE" },
-            new() { id = 14, hidden = true, results = true, title = "THE BROKEN HOUSE", scene = "Side_Broken", objective = "THE BROKEN HOUSE" },
-            new() { id = 15, hidden = true, results = true, title = "FATHER'S MARK", scene = "Side_Mark", objective = "FATHER'S MARK" },
-            new() { id = 16, hidden = true, results = true, title = "THE GIRL IN RED", scene = "Side_Red", objective = "THE GIRL IN RED" },
-            new() { id = 17, hidden = true, results = true, title = "THE SERPENT", scene = "Side_Serpent", objective = "THE SERPENT" },
+            new() { id = 14, hidden = true, results = true, title = "THE BROKEN HOUSE", scene = "Side_Broken", objective = "SEARCH THE HOUSE YOU GREW UP IN" },
+            new() { id = 15, hidden = true, results = true, title = "FATHER'S MARK", scene = "Side_Mark", objective = "FOLLOW FATHER'S MARK PAST THE SEARCHERS" },
+            new() { id = 16, hidden = true, results = true, title = "THE GIRL IN RED", scene = "Side_Red", objective = "FOLLOW HER TRAIL UNSEEN" },
+            new() { id = 17, hidden = true, results = true, title = "THE SERPENT", scene = "Side_Serpent", objective = "FIND WHOSE BANNER THE SERPENT IS" },
             new() { id = 13, hidden = true, results = true, title = "THE HOUSE OF KAWAI", scene = "Side_Kawai",
                 blurb = "The old road passes a house the Kurogawa name still opens.", objective = "SEARCH THE HOUSE OF KAWAI" },
             new() { id = 12, hidden = true, results = true, title = "THE TOLL-CAPTAIN", scene = "Side_Toll", openBeat = "toll_open",
@@ -95,6 +132,15 @@ namespace Emberline.Sections
                 blurb = "The red mark leads out of Yorune.", objective = "FOLLOW THE RED MARK" },
             new() { id = 9, hidden = true, results = true, title = "ASHES", scene = "Side_Ashes",
                 blurb = "Renzo comes home to Yorune.", objective = "CROSS WHAT IS LEFT OF YORUNE" },
+            new() { id = 80, hidden = true, results = true, title = "BOSS TEST DUELIST", scene = "Side_Proving", objective = "BOSS TEST" },
+            new() { id = 81, hidden = true, results = true, title = "BOSS TEST GIANT", scene = "Side_Proving", objective = "BOSS TEST" },
+            new() { id = 82, hidden = true, results = true, title = "BOSS TEST SHADOW", scene = "Side_Proving", objective = "BOSS TEST" },
+            new() { id = 83, hidden = true, results = true, title = "BOSS TEST ARCHER COMMANDER", scene = "Side_Proving", objective = "BOSS TEST" },
+            new() { id = 84, hidden = true, results = true, title = "BOSS TEST HUNTER", scene = "Side_Proving", objective = "BOSS TEST" },
+            new() { id = 85, hidden = true, results = true, title = "BOSS TEST SHIELD COMMANDER", scene = "Side_Proving", objective = "BOSS TEST" },
+            new() { id = 79, hidden = true, results = true, title = "AI YARD", scene = "Side_Proving", objective = "AI CHECKS" },
+            new() { id = 78, hidden = true, results = true, title = "PROVING GROUND", scene = "Side_Proving",
+                blurb = "Every breakable, lever, cage and vent in one test level.", objective = "BREAK THROUGH" },
             new() { id = 6, title = "A · FOREST JOURNEY", scene = "Side_Forest", results = true,
                 blurb = "The Silent Forest as one long level: jumps, climbs, a patrol, ambushes and the toll-captain.",
                 objective = "CROSS THE SILENT FOREST" },
@@ -191,6 +237,34 @@ namespace Emberline.Sections
             68 => 75,  // THE CONFESSION
             69 => 76,  // LAST WARNING
             70 => 77,  // KUROGANE
+            71 => 86,  // THE MOUNTAIN ROAD
+            72 => 87,  // THE FROZEN CAMP
+            74 => 88,  // THE OUTER WALL
+            76 => 89,  // THE PRISON TOWER
+            77 => 90,  // THE EMPTY CELL
+            78 => 91,  // THE IRON GUARD
+            79 => 92,  // THE INNER GATE
+            80 => 93,  // THE WARLORD'S HALL
+            81 => 94,  // YOU CAME
+            82 => 95,  // THE LONG NIGHT
+            83 => 96,  // THE PRISONER
+            84 => 97,  // THE BETRAYAL
+            85 => 98,  // THE SEAL'S DOOR
+            86 => 99,  // FATHER'S FINAL MESSAGE
+            87 => 100,  // THE MEANING OF THE SEAL
+            88 => 101,  // KAGEHIRA'S TRUTH
+            89 => 102,  // THE FINAL MARCH
+            90 => 103,  // THE DOOR OPENS
+            91 => 104,  // THE BURNING FORTRESS
+            92 => 105,  // THE LAST ARMY
+            93 => 106,  // THE SUMMIT ROAD
+            94 => 107,  // THE FINAL GUARD
+            95 => 108,  // THE SERPENT'S SHADOW
+            96 => 109,  // NO WAY BACK
+            97 => 110,  // FATHER AND SON
+            98 => 111,  // THE BLACK SEAL
+            99 => 112,  // KAGACHI
+            100 => 113,  // EMBERLINE
             73 => 8,   // THE AVALANCHE
             75 => 7,   // THE SILENT GATE
             _ => 0,

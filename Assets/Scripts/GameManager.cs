@@ -224,6 +224,7 @@ namespace Emberline
 
         private void Awake()
         {
+            SkillCombat.On = false;   // the section that wants it turns it on
             // The frame cap is no longer a constant. PerfGovernor picks it from
             // context (only live gameplay earns the full rate) and from the
             // device's own thermal status. Pinning 60 here meant a full 3D arena

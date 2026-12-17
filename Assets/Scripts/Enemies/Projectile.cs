@@ -26,10 +26,13 @@ namespace Emberline.Enemies
         private Player.PlayerLocomotion _motor;
         private Health _health;
         private SenGates _gates;
-        private bool _dodged;
+        private bool _dodged, _returned;
+        private EnemyBrain _owner;
+        /// <summary>Arrows sent back by a perfect block (for checks).</summary>
+        public static int Returned;
 
         public static void Spawn(Vector3 at, Vector3 dir, float damage,
-            ProjectileKind kind = ProjectileKind.EmberBolt)
+            ProjectileKind kind = ProjectileKind.EmberBolt, EnemyBrain owner = null)
         {
             Projectile p = null;
             while (Pool.Count > 0 && p == null) p = Pool.Dequeue(); // skip destroyed
@@ -69,6 +72,7 @@ namespace Emberline.Enemies
             p._life = 3f;
             p._dodged = false;
             p._kind = kind;
+            p._owner = owner; p._returned = false;
             // Venom reads green and travels a touch slower than an ember bolt.
             if (p._renderer != null)
             {
@@ -121,12 +125,38 @@ namespace Emberline.Enemies
             if ((_life -= Time.deltaTime) <= 0) { Despawn(); return; }
             if (_player == null) { Bind(); if (_player == null) return; }
 
+            if (_returned)
+            {
+                if (_owner == null || _owner.Dead) { Despawn(); return; }
+                if (Vector3.Distance(transform.position, _owner.transform.position + Vector3.up) < 0.9f)
+                {
+                    _owner.TakeHit(_damage * 1.5f, transform.position - _dir, true);
+                    Despawn();
+                }
+                return;
+            }
             var d = Vector3.Distance(transform.position, _player.position + Vector3.up);
             if (d < 0.8f)
             {
+                var combat = SkillCombat.On && _kind == ProjectileKind.EmberBolt ? _motor.GetComponent<Player.CombatController>() : null;
+                if (combat != null && !_motor.Invulnerable && combat.Deflecting)
+                {
+                    // A bolt can be blocked; blocked on the flash, it goes back where it came from.
+                    if (combat.PerfectWindow && _owner != null && !_owner.Dead)
+                    {
+                        combat.OnDeflect(null);
+                        Returned++;
+                        _returned = true; _life = 3f;
+                        _dir = (_owner.transform.position - _player.position).normalized;
+                        return;
+                    }
+                    combat.OnBlockedHit(_damage);
+                    Despawn();
+                    return;
+                }
                 if (_motor.Invulnerable)
                 {
-                    if (!_dodged) { _dodged = true; _gates?.OnPerfectDodge(); }
+                    if (!_dodged) { _dodged = true; if (!SkillCombat.On || _motor.DodgeAge <= SkillCombat.PerfectDodge) _gates?.OnPerfectDodge(); }
                 }
                 else
                 {

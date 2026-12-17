@@ -544,9 +544,62 @@ namespace Emberline.Player
         /// window, and holding the button keeps it open up to `deflectMaxHold`.
         /// Keeping the swing on press means the cleave loses none of its snap.
         /// </summary>
+        // Skill combat: a parry needs its own press, and tapping the button does not buy one per tap.
+        private float _blockPressedAt = -99f, _lastBlockPress = -99f;
+        private bool _blockWas;
+        private int _guardWear;
+        private float _guardWearT;
+
+        private void ReadBlockPress()
+        {
+            var held = EmberInput.BlockHeld;
+            if (held && !_blockWas)
+            {
+                _blockPressedAt = Time.time - _lastBlockPress > 0.4f ? Time.time : -99f;
+                _lastBlockPress = Time.time;
+            }
+            _blockWas = held;
+            if (_guardWearT > 0f && (_guardWearT -= Time.deltaTime) <= 0f) _guardWear = 0;
+        }
+
+        /// <summary>True when the last light swing is an earned counter rather than a jab.</summary>
+        public bool Jabbing => State == CombatState.Light
+            && LastContext is not (AttackContext.ParryCounter or AttackContext.DodgeCounter);
+
+        /// <summary>Caught swinging: the blow that lands now is a counter hit.</summary>
+        public bool CaughtOut => State is CombatState.Light or CombatState.Heavy or CombatState.Recover || _pendingCleave >= 0f;
+
+        /// <summary>Skill combat's ordinary block: some gets through, the guard stays up, and it wears out.</summary>
+        public void OnBlockedHit(float amount)
+        {
+            Deflects++;
+            SkillCombat.Blocks++;
+            Memory.OnBlock();
+            _guardWearT = 4f;
+            if (++_guardWear >= SkillCombat.GuardStands)
+            {
+                _guardWear = 0;
+                SkillCombat.GuardsBroken++;
+                OnGuardBroken();
+                return;
+            }
+            _guardHeld = Mathf.Min(_guardHeld, deflectMaxHold * 0.5f);   // a held guard lasts through a string
+            _guardT = Mathf.Max(_guardT, 0.12f);
+            if (_health == null) _health = GetComponent<Health>();
+            _health?.Damage(amount * SkillCombat.Chip, transform.position + _motor.Facing);
+            _motor.Impulse(-_motor.Facing * 2.5f);
+            _rig?.Shake(2.5f, 0.14f);
+            _ninja?.PlayOneShot(RigPose.BlockHit, 0.25f);
+            Sfx3D.ImpactAt(transform.position + Vector3.up * 1.2f, Sfx3D.ImpactKind.Guard, 0.8f);
+            FloatingText.Spawn(transform.position + Vector3.up * 2.5f,
+                _guardWear == SkillCombat.GuardStands - 1 ? "GUARD FAILING" : "BLOCK",
+                _guardWear == SkillCombat.GuardStands - 1 ? new Color(1f, 0.7f, 0.4f) : new Color(0.75f, 0.9f, 1f), 1f);
+        }
+
         private void UpdateGuard()
         {
             var dt = Time.deltaTime;
+            ReadBlockPress();
             if (_guardT <= 0f && EmberInput.BlockHeld && _deflectCd <= 0f && State == CombatState.Free
                 && _pendingCleave < 0f && Enter(CombatState.Guard, deflectWindow))
             {
@@ -564,7 +617,7 @@ namespace Emberline.Player
                 if (_guardT <= 0f)
                 {
                     _guardT = 0f;
-                    _deflectCd = deflectCooldown;
+                    _deflectCd = SkillCombat.On ? 0.25f : deflectCooldown;
                     // The guard closing must not release a heavy still winding up.
                     _motor.Busy = _pendingCleave >= 0f;
                 }
@@ -578,7 +631,9 @@ namespace Emberline.Player
         /// a perfect dodge — the aggressive answer to an incoming swing.
         /// </summary>
         /// <summary>True inside the tight opening frames of a guard.</summary>
-        public bool PerfectWindow => _guardT > 0f && _guardHeld <= perfectParryWindow * FeelTuning.ParryWindow;
+        public bool PerfectWindow => _guardT > 0f && (SkillCombat.On
+            ? Time.time - _blockPressedAt <= SkillCombat.PerfectBlock * FeelTuning.ParryWindow
+            : _guardHeld <= perfectParryWindow * FeelTuning.ParryWindow);
 
         /// <summary>
         /// An incoming blow met by the guard. The opening frames are a perfect
@@ -591,9 +646,11 @@ namespace Emberline.Player
             Deflects++;
             _guardT = 0f;
             _guardHeld = 0f;
-            _deflectCd = deflectCooldown;
+            _deflectCd = SkillCombat.On ? 0f : deflectCooldown;   // ready for the next blow of the string
+            _blockPressedAt = -99f;
+            if (SkillCombat.On && perfect) { SkillCombat.PerfectBlocks++; _lastBlockPress = -99f; _guardWear = 0; }
             _motor.Busy = false;
-            _counterT = perfect ? 0.75f : 0.4f;
+            _counterT = perfect ? (SkillCombat.On ? 1f : 0.75f) : 0.4f;
             _counterFromParry = true;
             if (perfect) Memory.OnPerfectParry(); else Memory.OnBlock();
             _sen.OnPerfectDodge();
@@ -1192,6 +1249,17 @@ namespace Emberline.Player
                 to.y = 0;
                 if (to.magnitude > range || Vector3.Angle(_motor.Facing, to) > arcDeg * 0.5f) continue;
                 post.Damage(damage, GetComponent<Health>());
+                hit = true;
+            }
+            // Side-level doors, barrels, crates, towers, cages, levers and cracked walls.
+            for (var i = Sections.Breakable.Active.Count - 1; i >= 0; i--)
+            {
+                var b = Sections.Breakable.Active[i];
+                if (b.Done) continue;
+                var to = b.transform.position - transform.position;
+                to.y = 0;
+                if (to.magnitude > range + 0.6f || Vector3.Angle(_motor.Facing, to) > arcDeg * 0.5f + 15f) continue;
+                b.Hit(damage, transform.position);
                 hit = true;
             }
             return hit;

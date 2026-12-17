@@ -109,10 +109,53 @@ namespace Emberline.EditorTools
         [MenuItem("Emberline/Check Story Mission 68")] public static void RunStory68() => Begin(75, EmberSections.SideConfession);
         [MenuItem("Emberline/Check Story Mission 69")] public static void RunStory69() => Begin(76, EmberSections.SideWarning);
         [MenuItem("Emberline/Check Story Mission 70")] public static void RunStory70() => Begin(77, EmberSections.SideKurogane);
+        [MenuItem("Emberline/Check Story Mission 71")] public static void RunStory71() => Begin(86, EmberSections.SideMountainRoad);
+        [MenuItem("Emberline/Check Story Mission 72")] public static void RunStory72() => Begin(87, EmberSections.SideFrozenCamp);
+        [MenuItem("Emberline/Check Story Mission 74")] public static void RunStory74() => Begin(88, EmberSections.SideOuterWall);
+        [MenuItem("Emberline/Check Story Mission 76")] public static void RunStory76() => Begin(89, EmberSections.SidePrisonTower);
+        [MenuItem("Emberline/Check Story Mission 77")] public static void RunStory77() => Begin(90, EmberSections.SideEmptyCell);
+        [MenuItem("Emberline/Check Story Mission 78")] public static void RunStory78() => Begin(91, EmberSections.SideIronGuard);
+        [MenuItem("Emberline/Check Story Mission 79")] public static void RunStory79() => Begin(92, EmberSections.SideInnerGate);
+        [MenuItem("Emberline/Check Story Mission 80")] public static void RunStory80() => Begin(93, EmberSections.SideWarlordsHall);
+        [MenuItem("Emberline/Check Story Mission 81")] public static void RunStory81() => Begin(94, EmberSections.SideYouCame);
+        [MenuItem("Emberline/Check Story Mission 82")] public static void RunStory82() => Begin(95, EmberSections.SideLongNight);
+        [MenuItem("Emberline/Check Story Mission 83")] public static void RunStory83() => Begin(96, EmberSections.SideAikoEscape);
+        [MenuItem("Emberline/Check Story Mission 84")] public static void RunStory84() => Begin(97, EmberSections.SideTheBetrayal);
+        [MenuItem("Emberline/Check Story Mission 85")] public static void RunStory85() => Begin(98, EmberSections.SideSealsDoor);
+        [MenuItem("Emberline/Check Story Mission 86")] public static void RunStory86() => Begin(99, EmberSections.SideFathersFinalMessage);
+        [MenuItem("Emberline/Check Story Mission 87")] public static void RunStory87() => Begin(100, EmberSections.SideMeaningOfTheSeal);
+        [MenuItem("Emberline/Check Story Mission 88")] public static void RunStory88() => Begin(101, EmberSections.SideKagehirasTruth);
+        [MenuItem("Emberline/Check Story Mission 89")] public static void RunStory89() => Begin(102, EmberSections.SideFinalMarch);
+        [MenuItem("Emberline/Check Story Mission 90")] public static void RunStory90() => Begin(103, EmberSections.SideDoorOpens);
+        [MenuItem("Emberline/Check Story Mission 91")] public static void RunStory91() => Begin(104, EmberSections.SideBurningFortress);
+        [MenuItem("Emberline/Check Story Mission 92")] public static void RunStory92() => Begin(105, EmberSections.SideLastArmy);
+        [MenuItem("Emberline/Check Story Mission 93")] public static void RunStory93() => Begin(106, EmberSections.SideSummitRoad);
+        [MenuItem("Emberline/Check Story Mission 94")] public static void RunStory94() => Begin(107, EmberSections.SideFinalGuard);
+        [MenuItem("Emberline/Check Story Mission 95")] public static void RunStory95() => Begin(108, EmberSections.SideSerpentsShadow);
+        [MenuItem("Emberline/Check Story Mission 96")] public static void RunStory96() => Begin(109, EmberSections.SideNoWayBack);
+        [MenuItem("Emberline/Check Story Mission 97")] public static void RunStory97() => Begin(110, EmberSections.SideFatherAndSon);
+        [MenuItem("Emberline/Check Story Mission 98")] public static void RunStory98() => Begin(111, EmberSections.SideBlackSeal);
+        [MenuItem("Emberline/Check Story Mission 99")] public static void RunStory99() => Begin(112, EmberSections.SideKagachiEnd);
+        [MenuItem("Emberline/Check Story Mission 100")] public static void RunStory100() => Begin(113, EmberSections.SideEmberlineDawn);
+        [MenuItem("Emberline/Check Boss Warlord")] public static void RunBossWarlord() => Begin(115, EmberSections.SideProving);
+        [MenuItem("Emberline/Check Combat Trial")] public static void RunTrial() => Begin(116, EmberSections.SideTrial);
+        [MenuItem("Emberline/Check Squads")] public static void RunSquads() => Begin(121, EmberSections.SideSquads);
+        [MenuItem("Emberline/Check Hazards")] public static void RunHazards() => Begin(119, EmberSections.SideHazards);
+        [MenuItem("Emberline/Check Marks")] public static void RunMarks() => Begin(118, EmberSections.SideProving);
+        [MenuItem("Emberline/Check Duels")] public static void RunDuels() => Begin(117, EmberSections.SideProving);
+        [MenuItem("Emberline/Check Polish")] public static void RunPolish() => Begin(114, EmberSections.SideProving);
+        [MenuItem("Emberline/Check Proving Ground")] public static void RunProving() => Begin(78, EmberSections.SideProving);
+        [MenuItem("Emberline/Check AI Yard")] public static void RunAiYard() => Begin(79, EmberSections.SideProving);
+        [MenuItem("Emberline/Check Boss Duelist")] public static void RunBossDuelist() => Begin(80, EmberSections.SideProving);
+        [MenuItem("Emberline/Check Boss Giant")] public static void RunBossGiant() => Begin(81, EmberSections.SideProving);
+        [MenuItem("Emberline/Check Boss Shadow")] public static void RunBossShadow() => Begin(82, EmberSections.SideProving);
+        [MenuItem("Emberline/Check Boss Archer")] public static void RunBossArcher() => Begin(83, EmberSections.SideProving);
+        [MenuItem("Emberline/Check Boss Hunter")] public static void RunBossHunter() => Begin(84, EmberSections.SideProving);
+        [MenuItem("Emberline/Check Boss Shield")] public static void RunBossShield() => Begin(85, EmberSections.SideProving);
 
         private static int MissionOf(int section)
         {
-            for (var level = 1; level <= 70; level++) if (SectionDefs.ForStory(level) == section) return level;
+            for (var level = 1; level <= 100; level++) if (SectionDefs.ForStory(level) == section) return level;
             return 0;
         }
 
@@ -206,7 +249,7 @@ namespace Emberline.EditorTools
                         && Story.IntroVideo.Active == null)
                     {
                         launched = true;
-                        if (id >= 9)
+                        if (id >= 9 && MissionOf(id) > 0)
                         {
                             // Through the story's own door, on a clean record that is put back after.
                             PlayerPrefs.SetInt("story_unlocked", MissionOf(id));
@@ -238,6 +281,12 @@ namespace Emberline.EditorTools
                 if (id == 1) yield return Forest();
                 else if (id == 2) yield return Ruins();
                 else if (id == 4) yield return Pilot();
+                else if (id == 79) yield return AiYard();
+                else if (id >= 80 && id <= 85) yield return BossYard((BossPattern.Style)(id - 79));
+                else if (id == 115) yield return BossYard(BossPattern.Style.Warlord);
+                else if (id == 114) yield return Polish();
+                else if (id == 117) yield return Duels();
+                else if (id == 118) yield return Marks();
                 else if (id >= 6) yield return LongLevel(id);
                 else yield return Boss();
                 Finish(_failed == 0 ? 0 : 1, _failed == 0 ? "all checks passed" : $"{_failed} failed");
@@ -336,6 +385,461 @@ namespace Emberline.EditorTools
                 return Physics.Raycast(o, Vector3.down, 2.4f, Player.TraversalProbe.Mask, QueryTriggerInteraction.Ignore);
             }
 
+            // ----------------------------------------------------------- AI yard
+
+            /// <summary>
+            /// Each enemy role on its own in the flat yard at the end of the proving
+            /// level, then a mixed group: does each one fight like what it is?
+            /// </summary>
+            private IEnumerator AiYard()
+            {
+                var rail = SideScroll.Rail;
+                if (!ToYard()) yield break;
+                EmberInput.Scripted = new Vector2(0.05f, 0f);
+                for (var i = 0; i < 10; i++) yield return null;
+                EmberInput.Scripted = Vector2.zero;
+                var p0 = _motor.transform.position;
+                AiTelemetry.Reset();
+
+                EnemyBrain Spawn(EnemyKind k, string def, float dx, bool unaware = false) =>
+                    SectionRuntime.Spawn(k, def, new Vector3(p0.x + dx, p0.y + 0.05f, 0f), unaware, !unaware, rail, p0.x - 3f, p0.x + 60f);
+                float Dist(EnemyBrain e) => e == null ? 0f : Mathf.Abs(e.transform.position.x - _motor.transform.position.x);
+
+                // 1. Archer: keeps its distance and shoots.
+                var archer = Spawn(EnemyKind.Ranged, "", 5f);
+                var shots = AiTelemetry.RangedShots;
+                var far = 0f; var n = 0;
+                for (var t = 0f; t < 9f; t += Time.deltaTime) { if (t > 3f) { far += Dist(archer); n++; } yield return null; }
+                Expect(far / Mathf.Max(1, n) >= 4.5f, $"archer holds its distance (avg {far / Mathf.Max(1, n):0.0} m)");
+                Expect(AiTelemetry.RangedShots > shots, $"archer fires ({AiTelemetry.RangedShots - shots} shots)");
+                yield return Clear();
+
+                // 2. Duelist (samurai): steps in and out instead of standing or rushing.
+                var duelist = Spawn(EnemyKind.Samurai, "", 4f);
+                var ds = new System.Collections.Generic.List<float>();
+                for (var t = 0f; t < 8f; t += Time.deltaTime) { if (t > 1.5f) ds.Add(Dist(duelist)); yield return null; }
+                var (mean, sd, close) = Spread(ds, 1.4f);
+                Expect(sd >= 0.25f && close <= 0.6f, $"duelist works its spacing (avg {mean:0.0} m, spread {sd:0.00}, {close:P0} glued)");
+                yield return Clear();
+
+                // 3. Assassin: dodges and repositions under attack.
+                var assassin = Spawn(EnemyKind.Assassin, "", 4f);
+                var dodges = AiTelemetry.Dodges;
+                ds.Clear();
+                var last = 0f;
+                for (var t = 0f; t < 9f; t += Time.deltaTime)
+                {
+                    var d = Dist(assassin);
+                    ds.Add(d);
+                    if (d < 2.4f && Time.time - last > 0.35f) { EmberInput.PressStrike(); last = Time.time; }
+                    yield return null;
+                }
+                (mean, sd, close) = Spread(ds, 1.2f);
+                Expect(sd >= 0.4f, $"assassin repositions (avg {mean:0.0} m, spread {sd:0.00}, dodges {AiTelemetry.Dodges - dodges})");
+                yield return Clear();
+
+                // 4. Shield bearer: the front turns light hits; behind or a heavy gets through.
+                var shield = Spawn(EnemyKind.PikeGuard, "shieldbearer", 2.2f);
+                for (var t = 0f; t < 0.8f; t += Time.deltaTime) yield return null;
+                var blocks = EnemyBrain.ShieldBlocks;
+                for (var i = 0; i < 3 && shield != null && !shield.Dead; i++)
+                {
+                    var hp = shield.Hp;
+                    shield.TakeHit(6f, shield.transform.position + shield.transform.forward * 1.5f);
+                    Expect(shield.GuardBroken || Mathf.Approximately(shield.Hp, hp), $"front hit {i + 1} is turned by the shield");
+                    yield return null;
+                }
+                Expect(EnemyBrain.ShieldBlocks - blocks >= 1, $"shield blocks counted ({EnemyBrain.ShieldBlocks - blocks})");
+                if (shield != null && !shield.Dead)
+                {
+                    var hp = shield.Hp;
+                    shield.TakeHit(10f, shield.transform.position - shield.transform.forward * 1.5f);
+                    Expect(shield.Hp < hp, "a hit from behind gets through");
+                    hp = shield.Hp;
+                    shield.TakeHit(10f, shield.transform.position + shield.transform.forward * 1.5f, crush: true);
+                    Expect(shield.Hp < hp, "a heavy from the front gets through");
+                }
+                yield return Clear();
+
+                // 5. Heavy: slow wind-up, hard hit; compare with a raider.
+                var heavy = Spawn(EnemyKind.RaiderAxe, "", 6f);
+                var raider = Spawn(EnemyKind.Bandit, "", 9f);
+                if (heavy != null && raider != null)
+                {
+                    Debug.Log($"[SECTIONS] info heavy windup={heavy.windupTime:0.00}s dmg={heavy.damage:0} hp={heavy.maxHp:0} | raider windup={raider.windupTime:0.00}s dmg={raider.damage:0} hp={raider.maxHp:0}");
+                    Expect(heavy.windupTime > raider.windupTime && heavy.damage > raider.damage, "the heavy winds up longer and hits harder");
+                }
+                yield return Clear();
+
+                // 6. Alert relay: a patrol that sees Renzo wakes the sleepers near it.
+                var guard = Spawn(EnemyKind.Bandit, "", 14f, unaware: true);
+                if (guard != null) SectionPatrol.Attach(guard, rail, 2f, sight: 6f);
+                var sleepA = Spawn(EnemyKind.Bandit, "", 19f, unaware: true);
+                var sleepB = Spawn(EnemyKind.Assassin, "", 22f, unaware: true);
+                var relays = SectionPatrol.Relays;
+                var patrol = guard != null ? guard.GetComponent<SectionPatrol>() : null;
+                var seenAt = -1f;
+                for (var t = 0f; t < 12f && patrol != null; t += Time.deltaTime)
+                {
+                    EmberInput.Scripted = new Vector2(0.45f, 0f);
+                    if (!patrol.Walking) { seenAt = Dist(guard); break; }
+                    yield return null;
+                }
+                EmberInput.Scripted = Vector2.zero;
+                for (var t = 0f; t < 0.5f; t += Time.deltaTime) yield return null;
+                Expect(seenAt > 0f && seenAt <= 6.6f, $"the patrol notices Renzo inside its 6 m sight ({seenAt:0.0} m)");
+                Expect(sleepA != null && !sleepA.Unaware && sleepB != null && !sleepB.Unaware,
+                    $"its shout wakes the guards near it ({SectionPatrol.Relays - relays} relayed)");
+                yield return Clear();
+
+                // 7. A mixed group: roles, not a queue; archer stays back; frame time.
+                AiTelemetry.Reset();
+                Spawn(EnemyKind.Bandit, "", 6f); Spawn(EnemyKind.Bandit, "", 7f); Spawn(EnemyKind.Bandit, "", 8f);
+                Spawn(EnemyKind.PikeGuard, "shieldbearer", 5f); Spawn(EnemyKind.PikeGuard, "", 9f);
+                var bow = Spawn(EnemyKind.Ranged, "", 12f);
+                var frames = 0; var worst = 0f; var total = 0f; far = 0f; n = 0;
+                for (var t = 0f; t < 10f; t += Time.deltaTime)
+                {
+                    frames++; total += Time.unscaledDeltaTime; worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+                    if (t > 3f && bow != null && !bow.Dead) { far += Dist(bow); n++; }
+                    yield return null;
+                }
+                Expect(AiTelemetry.MaxSimultaneousAttackers <= 3, $"at most 3 swing at once in a group of 6 ({AiTelemetry.MaxSimultaneousAttackers})");
+                Expect(n == 0 || far / n >= 4f, $"the group's archer stays behind the line (avg {far / Mathf.Max(1, n):0.0} m)");
+                Debug.Log($"[SECTIONS] info group of 6: frame avg {total / Mathf.Max(1, frames) * 1000f:0.0} ms, worst {worst * 1000f:0} ms (editor, not device)");
+                yield return Clear();
+            }
+
+            private class Duel { public float secs, hurt; public bool won; }
+
+            /// <summary>One enemy, one way of playing: mash the strike button, or answer the marks.</summary>
+            private IEnumerator OneDuel(EnemyKind kind, string def, bool skill, bool reads, Vector3 p0, Duel r)
+            {
+                var rail = SideScroll.Rail;
+                SkillCombat.On = skill;
+                SectionRuntime.Place(p0);
+                EmberInput.SetBlockHeld(false);
+                EmberInput.Scripted = Vector2.zero;
+                var hp = _gm.PlayerHealth;
+                hp.SetMax(100000f);
+                SectionRuntime.StoryIndex = 30;
+                var foe = SectionRuntime.Spawn(kind, def, p0 + new Vector3(9f, 0.05f, 0f), false, true, rail, p0.x - 4f, p0.x + 16f);
+                SectionRuntime.StoryIndex = -1;
+                // He sees him and turns before it starts: no free hits in the back.
+                for (var t = 0f; t < 1f; t += Time.deltaTime) yield return null;
+                var start = Time.time; var last = 0f; var act = 0f; var blockOff = 0f; var answered = false;
+                while (!foe.Dead && Time.time - start < 45f)
+                {
+                    var p = _motor.transform.position;
+                    var dx = foe.transform.position.x - p.x;
+                    var dir = Mathf.Sign(dx);
+                    var facing = Vector3.Dot(_motor.transform.forward, Vector3.right * dir) > 0.3f;
+                    var input = Mathf.Abs(dx) > 1.8f || !facing ? dir : 0f;
+                    var close = facing && Mathf.Abs(dx) <= 2.4f;
+                    if (blockOff > 0f && Time.time > blockOff) { EmberInput.SetBlockHeld(false); blockOff = 0f; }
+                    if (!reads)
+                    {
+                        if (close && Time.time - last > 0.25f) { EmberInput.PressStrike(); last = Time.time; }
+                    }
+                    else
+                    {
+                        var left = foe.WindupRemaining;
+                        var rushing = left <= 0f && foe.InWindupOrDash;
+                        if (rushing && Mathf.Abs(dx) < 3f && Time.time - act > 0.5f) { act = Time.time; EmberInput.SetBlockHeld(true); blockOff = Time.time + 0.2f; }
+                        if (left <= 0f) answered = false;
+                        if (rushing) { EmberInput.Scripted = Vector2.zero; yield return null; continue; }
+                        if (left > 0f)
+                        {
+                            input = facing ? 0f : dir * 0.3f;
+                            if (!answered && left < 0.12f && !(foe.History.LastId is "dash" or "charge" or "dash_strike"))
+                            {
+                                answered = true; act = Time.time;
+                                if (foe.RedTell) EmberInput.PressFlicker();
+                                else { EmberInput.SetBlockHeld(true); blockOff = Time.time + 0.16f; }
+                            }
+                        }
+                        else if (close && Time.time - act > 0.12f
+                                 && Time.time - last > (foe.OpenToPunish || _motor.GetComponent<Player.CombatController>().CounterActive ? 0.25f : 1.1f))
+                        { EmberInput.PressStrike(); last = Time.time; }
+                    }
+                    EmberInput.Scripted = new Vector2(input, 0f);
+                    yield return null;
+                }
+                EmberInput.SetBlockHeld(false);
+                EmberInput.Scripted = Vector2.zero;
+                r.won = foe.Dead; r.secs = Time.time - start; r.hurt = 100000f - hp.Hp;
+                if (!foe.Dead) foe.TakeHit(99999f, foe.transform.position + Vector3.up, true);
+                for (var t = 0f; t < 1.2f; t += Time.deltaTime) yield return null;
+            }
+
+            /// <summary>Pictures of the three marks: white growing, red growing, and the flash.</summary>
+            private IEnumerator Marks()
+            {
+                if (!ToYard()) yield break;
+                EmberInput.Scripted = new Vector2(0.05f, 0f);
+                for (var i = 0; i < 10; i++) yield return null;
+                EmberInput.Scripted = Vector2.zero;
+                var p0 = _motor.transform.position + Vector3.right * 6f;
+                SectionRuntime.Place(p0);
+                SkillCombat.On = true;
+                _gm.PlayerHealth.SetMax(100000f);
+                SectionRuntime.Spawn(EnemyKind.Samurai, "", p0 + new Vector3(5f, 0.05f, 0f), false, true, SideScroll.Rail, p0.x - 4f, p0.x + 16f);
+                SectionRuntime.Spawn(EnemyKind.RaiderAxe, "", p0 + new Vector3(8f, 0.05f, 0f), false, true, SideScroll.Rail, p0.x - 4f, p0.x + 16f);
+                bool white = false, red = false, flash = false;
+                for (var t = 0f; t < 60f && !(white && red && flash); t += Time.deltaTime)
+                {
+                    yield return null;
+                    foreach (var e in EnemyBrain.Active)
+                    {
+                        var left = e.WindupRemaining;
+                        if (left <= 0f) continue;
+                        if (!flash && !e.RedTell && left < 0.1f) { flash = true; Shot("mark_flash"); }
+                        else if (!red && e.RedTell && left > 0.2f && left < 0.4f) { red = true; Shot("mark_red"); }
+                        else if (!white && !e.RedTell && left > 0.2f && left < 0.3f) { white = true; Shot("mark_white"); }
+                    }
+                }
+                SkillCombat.On = false;
+                Expect(white && red && flash, $"all three marks are shown (white {white}, red {red}, flash {flash})");
+            }
+
+            /// <summary>Old rules against new, mashing against reading, three fights each.</summary>
+            private IEnumerator Duels()
+            {
+                if (!ToYard()) yield break;
+                EmberInput.Scripted = new Vector2(0.05f, 0f);
+                for (var i = 0; i < 10; i++) yield return null;
+                var p0 = _motor.transform.position + Vector3.right * 6f;
+                var kinds = new[] { EnemyKind.Bandit, EnemyKind.PikeGuard, EnemyKind.RaiderAxe, EnemyKind.Assassin, EnemyKind.Samurai };
+                var sum = new Duel[3]; for (var i = 0; i < 3; i++) sum[i] = new Duel { won = true };
+                SkillCombat.ResetCounters();
+                foreach (var k in kinds)
+                {
+                    var line = "";
+                    for (var mode = 0; mode < 3; mode++)
+                    {
+                        float hurt = 0f, secs = 0f; var wins = 0;
+                        for (var n = 0; n < 3; n++)
+                        {
+                            var r = new Duel();
+                            yield return OneDuel(k, "", mode > 0, mode == 2, p0, r);
+                            hurt += r.hurt / 3f; secs += r.secs / 3f; if (r.won) wins++;
+                        }
+                        sum[mode].hurt += hurt; sum[mode].secs += secs;
+                        line += $" | {(mode == 0 ? "old mash" : mode == 1 ? "new mash" : "new skill")}: hurt {hurt:0} in {secs:0.0}s ({wins}/3)";
+                    }
+                    Debug.Log($"[SECTIONS] info duel {k}{line}");
+                }
+                SkillCombat.On = false;
+                Debug.Log($"[SECTIONS] info duel counters strings={SkillCombat.Strings} beats={SkillCombat.Beats} armoured={SkillCombat.Armoured} reversals={SkillCombat.Reversals} parries={SkillCombat.PerfectBlocks} blocks={SkillCombat.Blocks} perfectDodges={SkillCombat.PerfectDodges} plainDodges={SkillCombat.PlainDodges} caughtOut={SkillCombat.CounterHits}");
+                Expect(sum[1].hurt > sum[0].hurt * 1.5f, $"mashing costs more than it did ({sum[0].hurt:0} then {sum[1].hurt:0})");
+                Expect(sum[2].hurt < sum[1].hurt * 0.4f, $"reading the marks is the safe way to fight ({sum[2].hurt:0} against {sum[1].hurt:0} for mashing)");
+                Expect(SkillCombat.Strings >= 5 && SkillCombat.Beats >= 8, $"enemies attack in strings ({SkillCombat.Strings}, {SkillCombat.Beats} follow-ups)");
+                Expect(SkillCombat.PerfectBlocks >= 5 && SkillCombat.PerfectDodges >= 1, $"blocking and dodging on the flash is perfect ({SkillCombat.PerfectBlocks} parries, {SkillCombat.PerfectDodges} dodges)");
+                Expect(SkillCombat.MinTell >= 0.3f, $"every blow is announced ({SkillCombat.MinTell:0.00} s at the shortest)");
+            }
+
+            /// <summary>Phase 5 systems: stuck hints, progress kept over a retry, the difficulty slope.</summary>
+            private IEnumerator Polish()
+            {
+                EmberInput.Scripted = Vector2.zero;
+                Breakable barricade = null, cage = null;
+                foreach (var b in Breakable.Active)
+                {
+                    if (b.kind == Breakable.Kind.Barricade && barricade == null) barricade = b;
+                    if (b.kind == Breakable.Kind.Cage) cage = b;
+                }
+                Expect(barricade != null && cage != null, "the test level has a barricade and a cage");
+                if (barricade == null || cage == null) yield break;
+                SectionRuntime.Place(barricade.transform.position + new Vector3(-3f, 0.3f, 0f));
+                for (var t = 0f; t < 25f && SectionHints.Shown == 0; t += Time.deltaTime) yield return null;
+                Expect(SectionHints.Last.Contains("BARRICADE"), $"standing still at a barricade gets its hint ({SectionHints.Last})");
+
+                SectionRuntime.SetCheckpoint(new Vector3(100f, 1f, 0f));
+                SectionRuntime.SetCheckpoint(new Vector3(50f, 1f, 0f));
+                Expect(SectionRuntime.Checkpoint.Value.x > 99f, "an old checkpoint does not undo a later one");
+
+                cage.Hit(999f, cage.transform.position + Vector3.left);
+                var held = SectionRuntime.Pieces;
+                SectionRuntime.Begin(_gm, SectionRuntime.Current);   // what a retry runs
+                Expect(held == 1 && SectionRuntime.Pieces == 1, $"a freed prisoner stays freed after a retry ({held} then {SectionRuntime.Pieces})");
+                Expect(SectionRuntime.RetryLine().Contains("CHECKPOINT") && SectionRuntime.Advice().Length > 10, "the defeat screen says where he rises and what to try");
+                SectionRuntime.Launch(114);
+                SectionRuntime.Begin(_gm, SectionRuntime.Current);
+                Expect(SectionRuntime.Checkpoint == null, "a new launch starts clean");
+
+                var hp = new float[3]; var dmg = new float[3];
+                for (var i = 0; i < 3; i++)
+                {
+                    SectionRuntime.StoryIndex = new[] { 0, 49, 99 }[i];
+                    var e = SectionRuntime.Spawn(EnemyKind.Samurai, "", _motor.transform.position + new Vector3(8f + i * 2f, 0.2f, 0f), true, false, SideScroll.Rail, 0f, 999f);
+                    yield return null; yield return null; yield return null;
+                    hp[i] = e.maxHp; dmg[i] = e.damage;
+                }
+                SectionRuntime.StoryIndex = -1;
+                Expect(hp[0] < hp[1] && hp[1] < hp[2] && dmg[0] < dmg[1] && dmg[1] < dmg[2],
+                    $"the same samurai gets steadily harder: health {hp[0]:0}/{hp[1]:0}/{hp[2]:0}, damage {dmg[0]:0}/{dmg[1]:0}/{dmg[2]:0} at missions 1/50/100");
+            }
+
+            /// <summary>Stands Renzo at the start of the 70 m flat run just before the proving level's final 20 m.</summary>
+            private bool ToYard()
+            {
+                var rail = SideScroll.Rail;
+                var yardX = rail != null ? rail.Length - 86f : 0f;
+                var found = Physics.Raycast(new Vector3(yardX, 30f, 0f), Vector3.down, out var ground, 60f,
+                    Player.TraversalProbe.Mask, QueryTriggerInteraction.Ignore);
+                Expect(rail != null && found, "the AI yard exists");
+                if (found) SectionRuntime.Place(ground.point + Vector3.up * 0.2f);
+                return found;
+            }
+
+            /// <summary>
+            /// One boss style alone in the yard, against a bot that answers the tells the
+            /// way a player should: jump slams and charges, dodge draws and bashes, take
+            /// cover from volleys, and otherwise fight (preferring the openings).
+            /// </summary>
+            private IEnumerator BossYard(BossPattern.Style style)
+            {
+                if (!ToYard()) yield break;
+                var rail = SideScroll.Rail;
+                // Six metres in, so nothing is knocked off the yard's near edge.
+                SectionRuntime.Place(_motor.transform.position + Vector3.right * 6f);
+                EmberInput.Scripted = new Vector2(0.05f, 0f);
+                for (var i = 0; i < 10; i++) yield return null;
+                var p0 = _motor.transform.position;
+                var (kind, def) = style switch
+                {
+                    BossPattern.Style.Duelist => (EnemyKind.Samurai, "finalcommander"),
+                    BossPattern.Style.Warlord => (EnemyKind.Kagachi, ""),
+                    BossPattern.Style.Giant => (EnemyKind.RaiderAxe, "executioner"),
+                    BossPattern.Style.Shadow => (EnemyKind.Shade, "paleshade"),
+                    BossPattern.Style.ArcherCommander => (EnemyKind.EliteWarrior, "elite"),
+                    BossPattern.Style.Hunter => (EnemyKind.EliteWarrior, "drownedguardian"),
+                    _ => (EnemyKind.EliteWarrior, "elite"),
+                };
+                float a = p0.x - 4f, b = p0.x + 18f;   // the flat stretch; the yard steps up beyond it
+                var boss = SectionRuntime.Spawn(kind, def, new Vector3(p0.x + 9f, p0.y + 0.05f, 0f), false, true, rail, a, b);
+                Expect(boss != null, $"{style} boss spawns");
+                if (boss == null) yield break;
+                BossPattern.ResetCounters();
+                var pat = BossPattern.Attach(boss, style, a, b);
+                CombatLog.Verbose = true;
+                var hp0 = _gm.PlayerHealth.Hp;
+                var start = Time.time;
+                float lastStrike = 0f, lastJump = 0f, lastDodge = 0f;
+                while (!boss.Dead && Time.time - start < 150f)
+                {
+                    var p = _motor.transform.position;
+                    var input = 0f;
+                    var th = pat.Threat;
+                    var dt = pat.ThreatAt - Time.time;
+                    if (th == BossPattern.Answer.Jump && dt < 0.2f && _motor.Grounded && Time.time - lastJump > 0.45f)
+                    { EmberInput.PressJump(); lastJump = Time.time; }
+                    else if (th == BossPattern.Answer.Dodge && dt < 0.15f && dt > -0.2f && Time.time - lastDodge > 0.6f)
+                    { EmberInput.PressFlicker(); lastDodge = Time.time; }
+                    if (th == BossPattern.Answer.Cover && pat.Cover.Count > 0)
+                    {
+                        var best = pat.Cover[0];
+                        foreach (var c in pat.Cover) if (Mathf.Abs((c.x + c.y) * 0.5f - p.x) < Mathf.Abs((best.x + best.y) * 0.5f - p.x)) best = c;
+                        var mid = (best.x + best.y) * 0.5f;
+                        input = Mathf.Abs(mid - p.x) > 0.3f ? Mathf.Sign(mid - p.x) : 0f;
+                    }
+                    else if (th == BossPattern.Answer.None || th == BossPattern.Answer.Strike)
+                    {
+                        EnemyBrain target = null; var td = 99f;
+                        foreach (var e in EnemyBrain.Active)
+                        {
+                            if (e == null || e.Dead || !e.isActiveAndEnabled) continue;
+                            var d = Mathf.Abs(e.transform.position.x - p.x);
+                            if (d < td) { td = d; target = e; }
+                        }
+                        if (target != null)
+                        {
+                            var dir = Mathf.Sign(target.transform.position.x - p.x);
+                            // Turn to him first: a swing at the air behind is no swing.
+                            var facing = Vector3.Dot(_motor.transform.forward, Vector3.right * dir) > 0.3f;
+                            input = td > 1.8f || !facing ? dir : dir * 0.2f;
+                            if (facing && td <= 2.3f && Time.time - lastStrike > (pat.IsOpen ? 0.45f : 0.9f)) { EmberInput.PressStrike(); lastStrike = Time.time; }
+                        }
+                    }
+                    EmberInput.Scripted = new Vector2(input, 0f);
+                    yield return null;
+                }
+                EmberInput.Scripted = Vector2.zero;
+                CombatLog.Verbose = false;
+                var secs = Time.time - start;
+                Expect(boss.Dead, $"{style}: beaten in {secs:0} s");
+                Expect(BossPattern.PhaseChanges >= 2, $"{style}: goes through all three phases ({BossPattern.PhaseChanges + 1})");
+                Expect(BossPattern.Moves >= 3, $"{style}: uses its own moves ({BossPattern.Moves})");
+                Expect(BossPattern.MinLead >= 0.5f, $"{style}: every tell gives at least 0.5 s ({BossPattern.MinLead:0.00} s)");
+                Expect(BossPattern.Opens >= 2, $"{style}: opens up to be punished ({BossPattern.Opens})");
+                Expect(BossPattern.Avoided >= 1, $"{style}: answering the tell avoids the move ({BossPattern.Avoided} avoided, {BossPattern.Hits} landed)");
+                if (style == BossPattern.Style.Shadow) Expect(BossPattern.Decoys >= 2, $"shadow: decoys appear ({BossPattern.Decoys})");
+                Debug.Log($"[SECTIONS] info {style} boss died at x={boss.transform.position.x - p0.x:0.0} y={boss.transform.position.y - p0.y:0.0} (arena {a - p0.x:0}..{b - p0.x:0})");
+                Debug.Log($"[SECTIONS] info {style} boss hp={boss.maxHp:0} time={secs:0}s moves={BossPattern.Moves} landed={BossPattern.Hits} avoided={BossPattern.Avoided} damage taken={hp0 - _gm.PlayerHealth.Hp:0}");
+                for (var t = 0f; t < 1.5f; t += Time.unscaledDeltaTime) yield return null;
+            }
+
+            private static (float mean, float sd, float close) Spread(System.Collections.Generic.List<float> d, float glued)
+            {
+                if (d.Count == 0) return (0f, 0f, 1f);
+                float sum = 0f, sq = 0f; var near = 0;
+                foreach (var v in d) { sum += v; if (v < glued) near++; }
+                var mean = sum / d.Count;
+                foreach (var v in d) sq += (v - mean) * (v - mean);
+                return (mean, Mathf.Sqrt(sq / d.Count), near / (float)d.Count);
+            }
+
+            private static IEnumerator Clear()
+            {
+                foreach (var e in new System.Collections.Generic.List<EnemyBrain>(EnemyBrain.Active))
+                    if (e != null && !e.Dead) e.TakeHit(99999f, e.transform.position + Vector3.up, true, 1f);
+                for (var t = 0f; t < 1.5f; t += Time.deltaTime) yield return null;
+            }
+
+            private readonly System.Collections.Generic.Dictionary<EnemyBrain, float> _seenX = new();
+            private float _ran, _wrong;
+
+            /// <summary>Measured from outside: a body going one way while its legs run the other.</summary>
+            private void Moonwalk()
+            {
+                foreach (var e in EnemyBrain.Active)
+                {
+                    if (e == null || e.Dead) continue;
+                    var x = e.transform.position.x;
+                    if (_seenX.TryGetValue(e, out var was) && Time.deltaTime > 0f)
+                    {
+                        var v = (x - was) / Time.deltaTime;
+                        var rig = e.GetComponentInChildren<CharacterRig>();
+                        if (rig != null && !rig.InOneShot && rig.move01 > 0.3f && Mathf.Abs(v) > 0.8f && Mathf.Abs(v) < 8f && !e.InWindupOrDash && !e.Staggered && !e.Scripted)
+                        {
+                            _ran += Time.deltaTime;
+                            if (v * e.transform.forward.x * rig.gait < -0.1f) _wrong += Time.deltaTime;
+                        }
+                    }
+                    _seenX[e] = x;
+                }
+            }
+
+            private static int SumCaught() { var n = 0; foreach (var c in FindObjectsByType<Pursuer>(FindObjectsInactive.Include, FindObjectsSortMode.None)) n += c.Caught; return n; }
+
+            private static Transform Seal(Vector3 p)
+            {
+                foreach (var s in FindObjectsByType<SealStones>(FindObjectsSortMode.None))
+                    if (!s.Solved && Mathf.Abs(s.transform.position.x - p.x) < 9f && Mathf.Abs(s.transform.position.y - p.y) < 1.5f) return s.Next;
+                return null;
+            }
+
+            private static bool BreakableAhead(Vector3 p)
+            {
+                foreach (var b in Breakable.Active)
+                {
+                    if (b == null || b.Done || b.seal != null) continue;
+                    var d = b.transform.position - p;
+                    if (d.x > -0.3f && d.x < 1.9f && Mathf.Abs(d.y) < 1.5f) return true;
+                }
+                return false;
+            }
+
             private bool WallAhead(Vector3 p, float dir = 1f)
             {
                 var o = p + Vector3.up * 0.5f;
@@ -351,6 +855,16 @@ namespace Emberline.EditorTools
                     var bx = b.transform.position.x;
                     if (p.x > bx - 8f && p.x < bx - 3.3f
                         && Mathf.Abs(Mathf.Cos(Time.time * Mathf.PI * 2f / b.period + b.phase)) >= 0.7f) input = 0f;
+                }
+                foreach (var l in FindObjectsByType<RollingLog>(FindObjectsSortMode.None))
+                    if (l.RollingX is { } lx && lx > p.x - 0.2f && lx < p.x + 2f && _motor.Grounded && Time.time - _lastJump > 0.5f)
+                    { EmberInput.PressJump(); _lastJump = Time.time; }
+                foreach (var v in FindObjectsByType<FireVent>(FindObjectsSortMode.None))
+                {
+                    if (v.off <= 0f) continue;   // a bed of fire is crossed on the stones, not waited out
+                    // Wait at a vent until a burst has just ended, then cross.
+                    var vx = v.transform.position.x;
+                    if (p.x > vx - 3.5f && p.x < vx - 1f && Mathf.Repeat(Time.time + v.phase, v.on + v.off) > 0.9f) input = 0f;
                 }
                 foreach (var r in FindObjectsByType<FallingRock>(FindObjectsSortMode.None))
                 {
@@ -370,6 +884,8 @@ namespace Emberline.EditorTools
                 {
                     var px = mp.transform.position.x;
                     var onIt = Mathf.Abs(p.x - px) < 2.3f && Mathf.Abs(p.y - (mp.transform.position.y + 0.3f)) < 0.5f;
+                    if (!onIt && !_motor.Grounded && p.x > mp.a.x - 3f && Mathf.Abs(p.x - px) < 3f && p.x < mp.b.x + 1.5f)
+                        return p.x > px + 0.4f ? -0.5f : p.x < px - 0.4f ? 1f : 0f;   // in the air over it: come down on it
                     if (onIt) input = Mathf.Abs(px - mp.b.x) < 0.25f ? 1f : 0f;
                     else if (p.x < mp.a.x - 3f && Mathf.Abs(px - mp.a.x) > 0.25f) input = 0f;
                     else if (p.x < mp.a.x - 3f) input = 1f;
@@ -417,6 +933,7 @@ namespace Emberline.EditorTools
                     var p = _motor.transform.position;
                     _gm.PlayerHealth.InvulnerableTimer = 0f;
                     if (_gm.PlayerHealth.Hp < 2000f) _gm.PlayerHealth.Heal(3000f);
+                    Moonwalk();
                     EnemyBrain target = null; var td = 9f; var foeHp = 0f;
                     foreach (var e in EnemyBrain.Active)
                     {
@@ -432,6 +949,20 @@ namespace Emberline.EditorTools
                         input = td > 1.9f ? dir : dir * 0.25f;
                         if (td <= 2.2f && Time.time - lastStrike > 0.32f) { EmberInput.PressStrike(); lastStrike = Time.time; }
                         if (_motor.Grounded && Time.time - _lastJump > 0.8f && WallAhead(p, dir)) { EmberInput.PressJump(); _lastJump = Time.time; }
+                    }
+                    else if (!Done && Seal(p) is { } stone)
+                    {
+                        // The bot has watched the flames: go to the next stone, face it, strike once.
+                        var sx = stone.position.x - p.x;
+                        var faces = Vector3.Dot(_motor.Facing, Vector3.right * Mathf.Sign(sx)) > 0.3f;
+                        input = Mathf.Abs(sx) > 1.2f ? Mathf.Sign(sx) : faces ? 0f : Mathf.Sign(sx) * 0.3f;
+                        if (Mathf.Abs(sx) <= 1.4f && faces && Time.time - lastStrike > 0.6f) { EmberInput.PressStrike(); lastStrike = Time.time; lastProgress = Time.realtimeSinceStartup; }
+                    }
+                    else if (!Done && BreakableAhead(p))
+                    {
+                        // A door, lever, cage, crate or cracked wall in the way: strike it, as a player would.
+                        input = 0f;
+                        if (Time.time - lastStrike > 0.32f) { EmberInput.PressStrike(); lastStrike = Time.time; }
                     }
                     else input = Done ? 0f : RunInput(p);
                     EmberInput.Scripted = new Vector2(input, 0f);
@@ -450,24 +981,30 @@ namespace Emberline.EditorTools
                     lastFoeHp = foeHp;
                     if (!Done && Time.realtimeSinceStartup - lastProgress > 40f)
                     {
+                        foreach (var b in Breakable.Active)
+                            if (b != null && !b.Done) Debug.Log($"[SECTIONS] info still whole: {b.kind} at {b.transform.position:0.0}");
+                        foreach (var e in EnemyBrain.Active)
+                            if (e != null && !e.Dead) Debug.Log($"[SECTIONS] info still alive: {e.name} at {e.transform.position:0.0}");
                         Debug.Log($"[SECTIONS] stuck at x={p.x:0.0} y={p.y:0.0} foe={(target != null ? target.name + " " + target.transform.position.ToString("0.0") : "none")} respawns={SectionRuntime.Respawns}");
                         Shot($"level{id}_stuck");
                         break;
                     }
                     yield return null;
                 }
+                Debug.Log($"[SECTIONS] info enemies ran {_ran:0.0}s, against their own legs {_wrong:0.0}s");
+                Expect(_wrong <= Mathf.Max(0.6f, _ran * 0.12f), $"enemies do not run backwards ({_wrong:0.0} of {_ran:0.0} s)");
                 EmberInput.Scripted = null;
                 var camEnd = SceneRefs.Rig.transform.position.x;
                 if (SectionRuntime.ShowResults) { yield return new WaitForSecondsRealtime(0.5f); Shot($"level{id}_complete"); }
                 Expect(SectionRuntime.ShowResults, $"completes with the ending and results (best x={best:0} of {rail.Length:0}, {Time.realtimeSinceStartup - start:0}s)");
                 Expect(rail.Length > 190f && camEnd - camStart > 150f, $"one continuous level, camera followed {camEnd - camStart:0} m");
-                Expect(SectionRuntime.Encounters >= (id == 34 || id == 67 ? 0 : id == 59 ? 1 : id == 63 ? 2 : 3), $"{SectionRuntime.Encounters} separate encounters along the route");
+                Expect(SectionRuntime.Encounters >= (id == 34 || id == 67 || id == 113 ? 0 : id == 59 || id == 112 || id == 104 ? 1 : id == 56 ? 2 : id == 63 ? 2 : 3), $"{SectionRuntime.Encounters} separate encounters along the route");
                 Expect(airs >= 6, $"left the ground {airs} times (jumps, drops, climbs)");
                 Expect(maxZ < 0.6f, $"stayed on the gameplay plane (drift {maxZ:0.00} m)");
-                if (id >= 9)
+                if (id >= 9 && MissionOf(id) > 0)
                 {
                     var mission = MissionOf(id);
-                    Expect(Session.StoryUnlocked == mission + 1 && Session.Stars(mission) > 0,
+                    Expect(Session.StoryUnlocked == Mathf.Min(mission + 1, Session.Story.Length) && Session.Stars(mission) > 0,
                         $"winning mission {mission} unlocks the next and saves stars ({Session.StoryUnlocked}, {Session.Stars(mission)})");
                     PlayerPrefs.SetInt("story_unlocked", _savedUnlocked);
                     PlayerPrefs.SetInt("story_stars_" + mission, _savedStars);
@@ -482,7 +1019,64 @@ namespace Emberline.EditorTools
                 Debug.Log($"[SECTIONS] info scenes={SectionDirector.StagedScenes} patrols={SectionRuntime.Patrols} report={SectionRuntime.Report.Replace('\n', '|')}");
                 if (id == 24) Debug.Log($"[SECTIONS] info runner escapes={Runner.Escapes}");
                 if (id == 39 || id == 41 || id == 48 || id == 50) Debug.Log($"[SECTIONS] info wagon escapes={Runner.Escapes} deadlines missed={Deadline.Missed}");
-                if (id == 25 || id == 32 || id == 49 || id == 50 || id == 58 || id == 62) Expect(SectionRuntime.PiecesNeeded >= 2 && SectionRuntime.Pieces == SectionRuntime.PiecesNeeded, $"every key piece found ({SectionRuntime.Pieces}/{SectionRuntime.PiecesNeeded})");
+                if (id == 16 || id == 25 || id == 30 || id == 32 || id == 40 || id == 49 || id == 50 || id == 58 || id == 62) Expect(SectionRuntime.PiecesNeeded >= 2 && SectionRuntime.Pieces == SectionRuntime.PiecesNeeded, $"every key piece found ({SectionRuntime.Pieces}/{SectionRuntime.PiecesNeeded})");
+                // A fight with its own boss style must really be fought that way: a level built before
+                // the style was given to it would otherwise still "complete".
+                if (id is 36 or 37 or 39 or 41 or 42 or 73 or 88 or 91 or 92 or 97 or 105 or 107 or 112 or 77)
+                    Expect(BossPattern.Moves >= 3, $"the boss fights in his own style ({BossPattern.Moves} moves, {BossPattern.PhaseChanges + 1} phases)");
+                if (SectionHints.Shown > 0) Debug.Log($"[SECTIONS] info hints={SectionHints.Shown} last={SectionHints.Last}");
+                if (id == 56) Expect(SealStones.SolvedCount == 2, $"both seals solved ({SealStones.SolvedCount}, {SealStones.Mistakes} mistakes)");
+                if (id == 62) Expect(Deadline.Saved == 3, $"every burning pen reached in time ({Deadline.Saved}, {Deadline.Missed} too late)");
+                if (id == 77) Expect(SectionTrigger.Yields == 2, $"Kurogane breaks off twice before the last exchange ({SectionTrigger.Yields})");
+                if (id == 104) Debug.Log($"[SECTIONS] info caught by the fire {SumCaught()} times");
+                if (id == 121)
+                {
+                    Debug.Log($"[SECTIONS] info tactics flanks={SideTactics.Flanks} slips={SideTactics.Slips} orders={SideTactics.Orders} broken={SideTactics.OrdersBroken} vanishes={SideTactics.Vanishes} knives={SideTactics.Knives} came down={SideTactics.Descents} shield blocks={EnemyBrain.ShieldBlocks} arrows returned={Projectile.Returned} caught out={SkillCombat.CounterHits}");
+                    Expect(SideTactics.Flanks + SideTactics.Slips >= 2, "assassins slip blows and cross to his back");
+                    Expect(SideTactics.Orders + SideTactics.OrdersBroken >= 1, "the commander gives orders");
+                    Expect(SideTactics.Vanishes >= 1, "the elite ninja vanishes");
+                    Expect(EnemyBrain.ShieldBlocks >= 1, "the shield turns frontal blows");
+                }
+                if (id == 119)
+                {
+                    Expect(Hazard.MinWarn >= Hazard.LeastWarning, $"every hazard warns first ({Hazard.MinWarn:0.00} s at the shortest)");
+                    Expect(Hazard.Ambushes >= 1, $"ambushes spring ({Hazard.Ambushes})");
+                    Expect(SectionRuntime.SecretRooms == 1 && Breakable.Broken >= 1, $"walls break ({Breakable.Broken})");
+                    Debug.Log($"[SECTIONS] info hazards hit Renzo {Hazard.Hits} times, enemies {Hazard.FoeHits} times");
+                }
+                if (id == 78)
+                {
+                    Expect(Breakable.Broken >= 7, $"the doors, walls, tower, cage and crates break ({Breakable.Broken} broken)");
+                    Expect(Breakable.Levers == 1, "the lever lifts the gate");
+                    Expect(Breakable.TowersDown == 1, "the tower comes down");
+                    Expect(Breakable.Freed == 1, "the prisoner is freed");
+                    Expect(Breakable.Secrets == 1, "the hidden room is found");
+                    Expect(Breakable.Blasts >= 1, $"powder barrels explode ({Breakable.Blasts}, enemies caught {Breakable.BlastHits})");
+                    Expect(SectionRuntime.PiecesNeeded == 3 && SectionRuntime.Pieces == 3, $"cage and supply crates count ({SectionRuntime.Pieces}/{SectionRuntime.PiecesNeeded})");
+                    Debug.Log($"[SECTIONS] info vent burns={FireVent.Burns} blast hits={Breakable.BlastHits}");
+                    // 2.5D prototype: four scenery bands, none of them in the way.
+                    var bands = Object.FindObjectsByType<DepthLayer>(FindObjectsSortMode.None);
+                    var props = 0; var solid = 0; var casters = 0; var near = 0;
+                    foreach (var b in bands)
+                    {
+                        props += b.transform.childCount;
+                        foreach (var c in b.GetComponentsInChildren<Collider>(true)) if (c.enabled) solid++;
+                        foreach (var r in b.GetComponentsInChildren<Renderer>(true))
+                        {
+                            if (r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off) casters++;
+                            var z = r.bounds.center.z;
+                            if (b.band != DepthLayer.Band.Foreground && z < 3.5f && z > -3f) near++;
+                        }
+                    }
+                    Expect(bands.Length == 4, $"the level has four scenery bands ({bands.Length})");
+                    Expect(solid == 0, $"no scenery collides ({solid} colliders on)");
+                    Expect(casters == 0, $"scenery casts no shadows ({casters})");
+                    Expect(near == 0, $"no background piece sits on the gameplay plane ({near})");
+                    Expect(DepthLayer.Hides >= 1, $"tall foreground pieces step aside for Renzo ({DepthLayer.Hides})");
+                    Debug.Log($"[SECTIONS] info 2.5D props={props} bands={bands.Length}");
+                }
+                if (id == 40 || id == 46)
+                    Debug.Log($"[SECTIONS] info broken={Breakable.Broken} towers={Breakable.TowersDown} freed={Breakable.Freed} blasts={Breakable.Blasts}/{Breakable.BlastHits}");
                 if (id == 12)
                 {
                     Expect(SectionDirector.StagedScenes >= 2, $"the opening and the boss's end play as staged scenes ({SectionDirector.StagedScenes})");

@@ -83,6 +83,9 @@ namespace Emberline.Player
         // I-frames run on their own clock so the feel pass can tune them without
         // changing how far a flicker travels; at the default they match the flicker.
         public bool Invulnerable => _iframeT > 0f;
+        /// <summary>Seconds since the current dodge began: how late it was left.</summary>
+        public float DodgeAge => Time.time - _dodgedAt;
+        private float _dodgedAt = -99f;
         public bool Busy { get; set; } // set by CombatController during swings
         public float FlickerCooldownRemaining => _flickerCd;
 
@@ -928,6 +931,7 @@ namespace Emberline.Player
             _flickerCd = FlickerCooldown;
             _flickerTimer = flickerDuration;
             _iframeT = flickerDuration * Core.FeelTuning.DodgeIFrames;
+            _dodgedAt = Time.time;
             Core.Sfx3D.DodgeBark();
             Core.Sfx3D.Cloth(transform.position);
             _rig?.PlayOneShot(Core.RigPose.Dash, flickerDuration);

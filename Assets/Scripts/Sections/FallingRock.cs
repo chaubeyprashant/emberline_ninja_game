@@ -23,6 +23,7 @@ namespace Emberline.Sections
             var fallTime = Mathf.Sqrt(2f * dropHeight / G);
             if (t < warn)
             {
+                if (_hit) Hazard.Warned(warn);
                 _hit = false;
                 rock.gameObject.SetActive(false);
                 marker.gameObject.SetActive(true);
@@ -44,15 +45,14 @@ namespace Emberline.Sections
             if (rock.gameObject.activeSelf) rock.gameObject.SetActive(false);
             if (_hit || f > fallTime + 0.25f) return;
             _hit = true;
+            UI.FxPools.Puff(new Vector3(transform.position.x, groundY, transform.position.z), new Color(0.45f, 0.4f, 0.35f), 12);
+            Hazard.StrikeFoes(transform.position.x, groundY, radius, 22f);
             var motor = SceneRefs.Motor;
             if (motor == null) return;
             var d = Vector2.Distance(new Vector2(motor.transform.position.x, motor.transform.position.z),
                 new Vector2(transform.position.x, transform.position.z));
             if (d > radius || Mathf.Abs(motor.transform.position.y - groundY) > 1.6f) return;
-            var hp = motor.GetComponent<Health>();
-            if (hp == null || hp.Dead) return;
-            hp.Damage(damage * SectionRuntime.TrapScale, transform.position);
-            hp.InvulnerableTimer = 1f;
+            Hazard.Strike(damage, transform.position);
         }
     }
 }

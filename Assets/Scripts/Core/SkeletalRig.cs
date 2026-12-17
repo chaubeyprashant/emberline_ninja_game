@@ -22,6 +22,8 @@ namespace Emberline.Core
         public float[] poseClipLengths;         // clip length per pose, for speed fit
 
         private static readonly int MoveParam = Animator.StringToHash("Move");
+        public override bool InOneShot => _oneActive || _forcedActive;
+        private static readonly int GaitParam = Animator.StringToHash("Gait");
         private static readonly int SpeedParam = Animator.StringToHash("AtkSpeed");
         private static readonly int LocomotionState = Animator.StringToHash("Locomotion");
         private static readonly int CrouchState = Animator.StringToHash("CrouchLocomotion");
@@ -271,6 +273,7 @@ namespace Emberline.Core
 
             if (_deadLatched) return;
             _anim.SetFloat(MoveParam, move01, 0.07f, dt);
+            _anim.SetFloat(GaitParam, gait);
         }
 
         private string StateName(RigPose pose)

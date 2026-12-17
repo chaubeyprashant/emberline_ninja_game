@@ -1270,6 +1270,28 @@ namespace Emberline.EditorTools
             }
         }
 
+        /// <summary>Gives controllers made before it the Gait parameter: the walk can play backwards.</summary>
+        public static void EnsureGait()
+        {
+            var changed = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:AnimatorController", new[] { "Assets/Prefabs/Characters" }))
+            {
+                var c = AssetDatabase.LoadAssetAtPath<AnimatorController>(AssetDatabase.GUIDToAssetPath(guid));
+                if (c == null || System.Array.Exists(c.parameters, p => p.name == "Gait")) continue;
+                foreach (var s in c.layers[0].stateMachine.states)
+                {
+                    if (s.state.name != "Locomotion") continue;
+                    c.AddParameter(new AnimatorControllerParameter { name = "Gait", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
+                    s.state.speedParameterActive = true;
+                    s.state.speedParameter = "Gait";
+                    EditorUtility.SetDirty(s.state); EditorUtility.SetDirty(c);
+                    changed++;
+                }
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Sections] gait added to {changed} controllers");
+        }
+
         private static RuntimeAnimatorController BuildController(Spec spec)
         {
             System.IO.Directory.CreateDirectory(OutDir);
@@ -1278,6 +1300,7 @@ namespace Emberline.EditorTools
             var controller = AnimatorController.CreateAnimatorControllerAtPath(path);
             controller.AddParameter("Move", AnimatorControllerParameterType.Float);
             controller.AddParameter("AtkSpeed", AnimatorControllerParameterType.Float);
+            controller.AddParameter(new AnimatorControllerParameter { name = "Gait", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
             var sm = controller.layers[0].stateMachine;
 
             var lib = Clips(spec);
@@ -1321,6 +1344,8 @@ namespace Emberline.EditorTools
             // Locomotion blend tree. Enemies: Idle ↔ Run on Move. The player: four
             // gaits at PlayerLocomotion's thresholds (walk 0.4, run 0.75, sprint 1).
             var locomotion = sm.AddState("Locomotion");
+            locomotion.speedParameterActive = true;
+            locomotion.speedParameter = "Gait";
             var tree = Tree("LocomotionTree");
             if (spec.gaits)
                 tree.children = new[]

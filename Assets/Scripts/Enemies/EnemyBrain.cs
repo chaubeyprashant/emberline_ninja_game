@@ -128,7 +128,7 @@ namespace Emberline.Enemies
                       // ordinary guard break — that is a punish window, not an
                       // execution. The earned final blow comes only once the boss
                       // is nearly spent (low HP) and its guard is broken.
-                      || GuardBroken && Rank < EnemyRank.MiniBoss && !BossDuel
+                      || GuardBroken && Rank < EnemyRank.MiniBoss && !BossDuel && !PatternBoss
                       || GuardBroken && (IsBoss || BossDuel) && Hp <= maxHp * 0.15f
                       || !IsBoss && !BossDuel && Staggered && Hp <= maxHp * 0.2f
                       || (IsBoss || BossDuel) && Staggered && Hp <= maxHp * 0.12f);
@@ -205,6 +205,9 @@ namespace Emberline.Enemies
         private CharacterRig _rig;
         private Transform _ring;
         private float _strafeSide = 1f;
+        private float _footsieT, _footsieSide = 1f;
+        /// <summary>Hits turned by a front shield (for the AI checks).</summary>
+        public static int ShieldBlocks;
         private float _flankAngle;
         private float _cloneTellT;
         private bool _cloneTelling;
@@ -243,6 +246,41 @@ namespace Emberline.Enemies
         // be a per-instance value.
         private static Material _ringWhite, _ringRed;
 
+        /// <summary>The red telegraph material, for ground warnings drawn by boss patterns.</summary>
+        public static Material TelegraphRed
+        {
+            get
+            {
+                if (_ringRed == null)
+                    _ringRed = new Material(Shader.Find("Emberline/Ghost")) { color = new Color(1f, 0.2f, 0.15f, 0.8f) };
+                return _ringRed;
+            }
+        }
+
+        /// <summary>Damage taken is scaled by this: a boss's punish window opens it up.</summary>
+        public float HitScale { get; set; } = 1f;
+        /// <summary>A shield raised by a boss pattern; works like a shield bearer's.</summary>
+        public bool ShieldUp { get; set; }
+
+        /// <summary>
+        /// A boss special landing on Renzo. Dodge i-frames always avoid it; a raised
+        /// guard turns it unless it is unblockable (slams, charges). Returns whether it hurt.
+        /// </summary>
+        public bool HitPlayerSpecial(float amount, bool unblockable)
+        {
+            if (_playerHealth == null || Dead) return false;
+            if (_playerMotor != null && _playerMotor.Invulnerable)
+            {
+                if (!SkillCombat.On || _playerMotor.DodgeAge <= SkillCombat.PerfectDodge) _gm?.OnPerfectDodge();
+                return false;
+            }
+            if (!unblockable && _playerCombat != null && _playerCombat.Deflecting) { _playerCombat.OnDeflect(this); return false; }
+            var before = _playerHealth.Hp;
+            _playerCombat?.OnIncomingHit(true);
+            _playerHealth.Damage(amount, transform.position);
+            return _playerHealth.Hp < before;
+        }
+
         public bool Enraged => !isClone
             && (kind == EnemyKind.Chief && Hp < maxHp * 0.5f
                 || kind == EnemyKind.Jin && Hp < maxHp * 0.4f);
@@ -254,7 +292,11 @@ namespace Emberline.Enemies
             : kind is EnemyKind.Chief or EnemyKind.Jin
               || (kind == EnemyKind.Kagachi && !isClone) ? EnemyRank.Boss : EnemyRank.Mook;
 
-        private bool IsBoss => !isClone && Rank >= EnemyRank.MiniBoss;
+        private bool IsBoss => !isClone && (Rank >= EnemyRank.MiniBoss || PatternBoss);
+        /// <summary>Set by a boss pattern: this body is fought as a boss whatever its def.</summary>
+        public bool PatternBoss { get; set; }
+        /// <summary>The spawner has already applied the def and scaled it; Start must not reset it.</summary>
+        public bool KeepStats { get; set; }
 
         /// <summary>Public read for framing: bosses get a wider, lower camera.</summary>
         public bool IsBossTarget => IsBoss;
@@ -304,7 +346,8 @@ namespace Emberline.Enemies
         };
 
         /// <summary>Red means "this one hurts": heavy swings, charged shots, bombs.</summary>
-        private bool RedTelegraph => _spinCleave || _dashAttack || IsSlam
+        private bool RedTelegraph => SkillCombat.On && _pattern != null ? SkillCombat.Red(_pattern.kind)
+                                     : _spinCleave || _dashAttack || IsSlam
                                      || weapon is EnemyWeapon.Axe or EnemyWeapon.Crossbow
                                          or EnemyWeapon.Bomb
                                      || (Phase == 3 && !isClone);
@@ -364,12 +407,32 @@ namespace Emberline.Enemies
             damage = def.damage;
             windupTime = def.windupTime;
             spawnTime = def.spawnTime;
+            ShowShield(def.frontShield);
+        }
+
+        /// <summary>A plain board on the leading arm, so a shield bearer reads as one at a glance.</summary>
+        private void ShowShield(bool on)
+        {
+            var t = transform.Find("FrontShield");
+            if (t == null && on)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = "FrontShield";
+                Destroy(go.GetComponent<Collider>());
+                var skin = GetComponentInChildren<Renderer>();
+                if (skin != null) go.GetComponent<Renderer>().sharedMaterial = skin.sharedMaterial;
+                go.transform.SetParent(transform, false);
+                go.transform.localPosition = new Vector3(0.28f, 1.15f, 0.48f);
+                go.transform.localScale = new Vector3(0.75f, 1.25f, 0.12f);
+                t = go.transform;
+            }
+            if (t != null) t.gameObject.SetActive(on);
         }
 
         private void Start()
         {
             _rig = GetComponent<CharacterRig>();
-            ApplyDef();
+            if (!KeepStats) ApplyDef();
             BuildTelegraphRing();
             BindSceneRefs();
             Hp = maxHp;
@@ -423,6 +486,7 @@ namespace Emberline.Enemies
         /// <summary>Restores a pooled enemy to its just-instantiated state.</summary>
         public void ResetForSpawn()
         {
+            HitScale = 1f; HpFloor = 0f; WindupScale = 1f; Unflinching = false; _pressT = _turnT = 0f; _string = null; _parried = _spent = false; ShieldUp = false; PatternBoss = false; KeepStats = false;   // pooled bodies must not keep a boss pattern's state
             _history.Clear();
             _decisionT = 0f; _feinted = false; _moraleAggroT = 0f; _hesitateT = 0f; _isolateT = 0f;
             _lowHealthReacted = false; Intent = "";
@@ -520,7 +584,7 @@ namespace Emberline.Enemies
                         // High friction to create a sharp, crunchy slide
                         _staggerVelocity = Vector3.Lerp(_staggerVelocity, Vector3.zero, Time.deltaTime * 12f);
                     }
-                    if ((_t -= Time.deltaTime) <= 0) _state = State.Chase;
+                    if ((_t -= Time.deltaTime) <= 0) { _state = State.Chase; _spent = false; }
                     break;
 
                 case State.Recover:
@@ -548,7 +612,7 @@ namespace Emberline.Enemies
                         Move(-to.normalized * 0.7f);
                         if (_rig != null) _rig.move01 = 0.7f;
                     }
-                    if ((_t -= Time.deltaTime) <= 0) _state = State.Chase;
+                    if ((_t -= Time.deltaTime) <= 0) { _state = State.Chase; _spent = false; }
                     break;
 
                 case State.Chase:
@@ -645,6 +709,7 @@ namespace Emberline.Enemies
                     // attacking at once without freezing them in place.
                     var role = SquadCoordinator.Instance != null
                         ? SquadCoordinator.Instance.RoleOf(this) : SquadRole.Engage;
+                    if (_pressT > 0f) { _pressT -= Time.deltaTime; role = SquadRole.Engage; }
                     Ai = AiState.Combat;
 
                     // A committed, whiffed or just-dodged player is an opening, and
@@ -813,17 +878,21 @@ namespace Emberline.Enemies
                     }
                     _rig?.ForcePose(WindupPose(), 1f - _t / total);
                     if (_ring != null) SetRingRadius(Mathf.Lerp(2.6f, 1.3f, 1f - _t / total));
+                    UpdateMark(_t, total);
+                    // A string presses forward: stepping back once does not end it.
+                    if (_string != null && dist > attackRange) Move(to.normalized * 0.85f);
                     if ((_t -= Time.deltaTime) <= 0)
                     {
                         SetRing(false);
-                        _windupTotal = 0f;
                         ResolveAttack(dist);
+                        if (_state != State.Windup) _windupTotal = 0f;
                     }
                     break;
                 }
 
                 case State.Dashing:
                     _rig?.ForcePose(RigPose.Dash, 0.5f);
+                    UpdateMark(0f, 1f);   // the flash stays up until he arrives
                     // Jin's storm dash leaves a lightning trail of after-images —
                     // and the charged air behind him keeps biting for a second.
                     if (kind == EnemyKind.Jin && (_ghostTick -= Time.deltaTime) <= 0f)
@@ -840,9 +909,13 @@ namespace Emberline.Enemies
                     }
                     if ((_t -= Time.deltaTime) <= 0)
                     {
+                        SetRing(false);
+                        if (_parried) { _parried = false; _spent = true; _state = State.Stagger; _t = SkillCombat.ParryOpen; _attackCd = 1.8f; break; }
                         _state = State.Recover;
                         _t = 0.8f;
                         _attackCd = 1.8f;
+                        // The lunge that closed the gap can open a string like any other blow.
+                        if (SkillCombat.On) AfterBeat(SkillCombat.Lunge, dist);
                     }
                     break;
 
@@ -854,6 +927,34 @@ namespace Emberline.Enemies
 
             UpdateLaunch(Time.deltaTime);
             ClampToArena();
+            Legs();
+        }
+
+        private float _legX, _legV;
+        private bool _fleeing;
+
+        /// <summary>
+        /// On the side line the legs follow what the body really does: stand when it stands, step
+        /// back when it gives ground, and turn round to run when it runs away. They used to play
+        /// the forward run through all three.
+        /// </summary>
+        private void Legs()
+        {
+            var x = transform.position.x;
+            var v = Time.deltaTime > 0f ? (x - _legX) / Time.deltaTime : 0f;
+            _legX = x;
+            if (_rig == null) return;
+            if (!Sections.SideScroll.Mapping || _state is not (State.Chase or State.Recover) || Mathf.Abs(v) > 12f) { _rig.gait = 1f; _legV = 0f; _fleeing = false; return; }
+            _legV = Mathf.Lerp(_legV, v, 1f - Mathf.Exp(-14f * Time.deltaTime));
+            var pace = Mathf.Abs(_legV);
+            if (pace < 0.25f) { _rig.move01 = 0f; _rig.gait = 1f; _fleeing = false; return; }
+            _rig.move01 = Mathf.Clamp(pace / Mathf.Max(0.5f, Speed), 0.4f, 1f);
+            var away = _legV * (_player.position.x - x) < 0f;
+            var room = Mathf.Abs(_player.position.x - x) > 2.4f && (def == null || !def.frontShield);
+            // Slipping away after a blow he keeps his eyes on you: that is a step back, not flight.
+            _fleeing = _state == State.Chase && away && room && pace > (_fleeing ? 1.6f : 2.3f);
+            if (_fleeing) transform.rotation = Quaternion.LookRotation(Vector3.right * Mathf.Sign(_legV));
+            _rig.gait = _legV * transform.forward.x < 0f ? -0.85f : 1f;
         }
 
         /// <summary>
@@ -1027,7 +1128,7 @@ namespace Emberline.Enemies
             // The split used to happen the instant Kagachi crossed the phase line,
             // which read as a cheat. It now telegraphs: he coils, holds still and
             // rings red for a beat — a punish window that also sells the moment.
-            if (kind == EnemyKind.Kagachi && !isClone && Phase >= 2 && !_clonesSpawned
+            if (kind == EnemyKind.Kagachi && !isClone && !PatternBoss && Phase >= 2 && !_clonesSpawned
                 && !_cloneTelling)
             {
                 _cloneTelling = true;
@@ -1161,7 +1262,7 @@ namespace Emberline.Enemies
             // Archers in smoke loose the bolt anyway — it just goes nowhere.
             if (!BlindedMiss())
                 Projectile.Spawn(transform.position + Vector3.up * 1.1f + _dashDir * 0.6f,
-                    _dashDir, damage * 2f);
+                    Aim(), damage * 2f, ProjectileKind.EmberBolt, this);
             _attackCd = 2.6f;
             _state = State.Recover;
             _t = 0.85f;
@@ -1214,7 +1315,7 @@ namespace Emberline.Enemies
                     _rig?.PlayOneShot(RigPose.Strike2, 0.3f);
                     if (!BlindedMiss())
                         Projectile.Spawn(transform.position + Vector3.up * 1.1f + _dashDir * 0.6f,
-                            _dashDir, dmg);
+                            Aim(), dmg, ProjectileKind.EmberBolt, this);
                     break;
 
                 case AttackKind.PoisonSpit:
@@ -1327,7 +1428,11 @@ namespace Emberline.Enemies
             {
                 var p = _pattern;
                 _pattern = null;
+                _hitRed = SkillCombat.Red(p.kind);
+                _parried = false;
+                if (SkillCombat.On && _windupTotal > 0f) SkillCombat.MinTell = Mathf.Min(SkillCombat.MinTell, _windupTotal);
                 ResolvePattern(p, dist);
+                if (SkillCombat.On) AfterBeat(p, dist);
                 return;
             }
             if (_spinCleave) { ResolveSpinCleave(); return; }
@@ -1387,6 +1492,13 @@ namespace Emberline.Enemies
         /// Half of everything swung inside a smoke cloud goes wide. Rolled per
         /// attack, so standing in the smoke is a gamble for them, not immunity.
         /// </summary>
+        private Vector3 Aim()
+        {
+            if (!SkillCombat.On || _player == null) return _dashDir;
+            var d = _player.position - transform.position;
+            return new Vector3(d.x, d.y - 0.1f, 0f).sqrMagnitude > 0.2f ? new Vector3(d.x, d.y - 0.1f, 0f).normalized : _dashDir;
+        }
+
         private bool BlindedMiss()
         {
             if (!Player.SmokeCloud.Inside(transform.position)) return false;
@@ -1394,6 +1506,143 @@ namespace Emberline.Enemies
             UI.FloatingText.Spawn(transform.position + Vector3.up * 2.2f, "MISS",
                 new Color(0.62f, 0.72f, 0.62f), 0.9f);
             return true;
+        }
+
+        // ------------------------------------------------ skill combat
+
+        private AttackDefinition[] _string;   // the rest of the blows he has started
+        private int _beat;
+        private bool _parried, _hitRed;
+        private Transform _mark;
+        private static Material _markWhite, _markRed, _markNow, _markNowRed;
+
+        /// <summary>Solid colours: a mark has to read on a small screen in daylight.</summary>
+        private static Material MarkMat(Color c)
+        {
+            var m = new Material(Shader.Find("Emberline/Ghost")) { color = new Color(c.r, c.g, c.b, 1.8f) };
+            m.SetColor("_RimColor", Color.black);
+            return m;
+        }
+
+        /// <summary>True while the blow being wound up cannot be blocked.</summary>
+        public bool RedTell => _state == State.Windup && RedTelegraph;
+        /// <summary>Spent or parried: the moment to hit him.</summary>
+        public bool OpenToPunish => GuardBroken || _spent;
+        private bool _spent;
+        /// <summary>Slower, heavier wind-ups (1 = his own).</summary>
+        public float WindupScale { get; set; } = 1f;
+        /// <summary>Light hits never move him; parries, heavies and openings do.</summary>
+        public bool Unflinching { get; set; }
+        /// <summary>Doubt: guard up, no swing, for a while.</summary>
+        public void Hesitate(float seconds) => _hesitateT = Mathf.Max(_hesitateT, seconds);
+        /// <summary>Ordered in: he attacks at the first chance.</summary>
+        public void PressOn() { _attackCd = 0f; _decisionT = 0f; _hesitateT = 0f; _pressT = 1.5f; }
+        private float _pressT, _turnT;
+        /// <summary>A boss may not fall past this before he has shown the move of the phase.</summary>
+        public float HpFloor { get; set; }
+
+        /// <summary>After a blow: parried, on to the next of the string, or spent and open.</summary>
+        private void AfterBeat(AttackDefinition done, float dist)
+        {
+            if (Dead || _state == State.Dying || GuardBroken) { _string = null; _parried = false; return; }
+            if (_parried)
+            {
+                // The recovery above would otherwise swallow the opening the parry earned.
+                _parried = false; _string = null; _flurryLeft = 0; _guardT = 0f;
+                _spent = true;
+                _state = State.Stagger; _t = SkillCombat.ParryOpen; _attackCd = Mathf.Max(_attackCd, 1.2f);
+                return;
+            }
+            if (_state is State.Dashing or State.Stagger) { _string = null; return; }
+            if (_string == null)
+            {
+                _beat = 0;
+                if (done.id != "string") _string = SkillCombat.Follow(kind, done, Unflinching);
+                if (_string == null) return;
+                SkillCombat.Strings++;
+            }
+            if (_beat < _string.Length && dist < 5f)
+            {
+                var next = _string[_beat++];
+                SkillCombat.Beats++;
+                _flurryLeft = 0;
+                _pattern = next; _dashAttack = false; _feinted = false; _spinCleave = false;
+                _t = _windupTotal = next.windupOverride * WindupScale;
+                _state = State.Windup;
+                SetRing(true);
+                TelegraphCue(next);
+                return;
+            }
+            _string = null;
+            _spent = true;
+            _t = SkillCombat.StringOpen;
+            _attackCd = Mathf.Max(_attackCd, 1.2f);
+            UI.FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "OPEN", new Color(1f, 0.8f, 0.5f), 1f);
+        }
+
+        /// <summary>The mark over his head: grows through the wind-up, flashes when it is time to act.</summary>
+        private void UpdateMark(float left, float total)
+        {
+            if (!SkillCombat.On) return;
+            if (_mark == null)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                Destroy(go.GetComponent<Collider>());
+                go.name = "TellMark";
+                _mark = go.transform;
+                _mark.SetParent(transform, false);
+                go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (_markNow == null)
+                {
+                    _markWhite = MarkMat(new Color(0.95f, 0.96f, 1f)); _markRed = MarkMat(new Color(0.85f, 0.1f, 0.06f));
+                    _markNow = MarkMat(new Color(1f, 0.86f, 0.1f)); _markNowRed = MarkMat(new Color(1f, 0.22f, 0.1f));
+                }
+            }
+            var now = left <= SkillCombat.Flash;
+            _mark.gameObject.SetActive(true);
+            _mark.GetComponent<Renderer>().sharedMaterial = RedTelegraph ? now ? _markNowRed : _markRed : now ? _markNow : _markWhite;
+            var size = now ? 0.85f : Mathf.Lerp(0.3f, 0.6f, 1f - left / Mathf.Max(0.01f, total));
+            var cam = Camera.main;
+            _mark.position = transform.position + Vector3.up * 2.45f;
+            _mark.rotation = (cam != null ? cam.transform.rotation : Quaternion.identity) * Quaternion.Euler(0f, 0f, 45f);
+            _mark.localScale = Vector3.one * (size / Mathf.Max(0.3f, transform.lossyScale.y));
+        }
+
+        /// <summary>Skill combat's answer to a blow. True when it has been dealt with.</summary>
+        private bool SkillDefence(ref float amount, ref bool heavy)
+        {
+            if (_playerMotor != null && _playerMotor.Invulnerable)
+            {
+                if (_playerMotor.DodgeAge <= SkillCombat.PerfectDodge)
+                {
+                    SkillCombat.PerfectDodges++;
+                    _playerGates?.OnPerfectDodge();
+                    _gm?.OnPerfectDodge();
+                }
+                else SkillCombat.PlainDodges++;   // safe, but nothing earned
+                return true;
+            }
+            if (_playerCombat == null) return false;
+            if (_playerCombat.Deflecting && !_hitRed)
+            {
+                if (_playerCombat.PerfectWindow) { _playerCombat.OnDeflect(this); _parried = true; AiTelemetry.ParryRecoils++; }
+                else _playerCombat.OnBlockedHit(amount);
+                return true;
+            }
+            if (_playerCombat.Deflecting)
+            {
+                SkillCombat.GuardsBroken++;
+                _playerCombat.OnGuardBroken();   // red goes through a guard
+                return false;
+            }
+            if (_playerCombat.CaughtOut)
+            {
+                SkillCombat.CounterHits++;
+                amount *= SkillCombat.CounterHit;
+                heavy = true;
+                UI.FloatingText.Spawn(_player.position + Vector3.up * 2.4f, "CAUGHT OUT", new Color(1f, 0.5f, 0.35f), 1f);
+            }
+            return false;
         }
 
         private void DamagePlayer(float amount, bool heavy = false)
@@ -1410,13 +1659,17 @@ namespace Emberline.Enemies
                     new Color(0.8f, 0.82f, 0.86f), 5);
                 return;
             }
-            if (_playerMotor != null && _playerMotor.Invulnerable)
+            if (SkillCombat.On)
+            {
+                if (SkillDefence(ref amount, ref heavy)) return;
+            }
+            else if (_playerMotor != null && _playerMotor.Invulnerable)
             {
                 _playerGates?.OnPerfectDodge();
                 _gm?.OnPerfectDodge();
                 return;
             }
-            if (_playerCombat != null && _playerCombat.Deflecting)
+            if (!SkillCombat.On && _playerCombat != null && _playerCombat.Deflecting)
             {
                 var perfect = _playerCombat.PerfectWindow;
                 _playerCombat.OnDeflect(this);
@@ -1502,6 +1755,7 @@ namespace Emberline.Enemies
         /// </summary>
         private void BreakGuard()
         {
+            _string = null;
             _guardBreakT = def != null ? def.guardBreakSeconds : 2.2f;
             Posture = 0f;
             _guardT = 0f;
@@ -1527,6 +1781,7 @@ namespace Emberline.Enemies
             var away = transform.position - from;
             away.y = 0f;
             away = away.sqrMagnitude > 0.001f ? away.normalized : transform.forward;
+            if (reaction != Player.HitReaction.Deflected) _string = null;
 
             switch (reaction)
             {
@@ -1537,7 +1792,7 @@ namespace Emberline.Enemies
 
                 case Player.HitReaction.Knockback:
                     _state = State.Stagger;
-                    _t = StaggerLength(0.55f);
+                    _t = _spent ? Mathf.Max(_t, 0.2f) : StaggerLength(0.55f);   // hits do not shorten an opening
                     // Directional: shoved along the blow, applying physical momentum
                     _staggerVelocity = away * 14f;
                     _rig?.PlayOneShot(RigPose.Hurt, 0.4f);
@@ -1552,7 +1807,7 @@ namespace Emberline.Enemies
 
                 default: // Flinch — keeps its feet, loses a beat
                     _state = State.Stagger;
-                    _t = StaggerLength(0.38f);
+                    _t = _spent ? Mathf.Max(_t, 0.2f) : StaggerLength(0.38f);
                     _staggerVelocity = away * 6f;
                     break;
             }
@@ -1579,6 +1834,9 @@ namespace Emberline.Enemies
         public float TakeHit(float amount, Vector3 from, bool crush = false, float postureMul = 1f)
         {
             if (Dead) return 0f;
+            // An opening counts before armour; a boss on guard is scaled after it, or armour would be paid for twice.
+            var guarded = Mathf.Min(1f, HitScale);
+            amount *= Mathf.Max(1f, HitScale);
             // Weak points: archers crumble to backstabs, shades are raw while forming.
             if (kind == EnemyKind.Ranged)
             {
@@ -1598,13 +1856,34 @@ namespace Emberline.Enemies
                 amount *= def != null ? def.elementalMultiplier
                     : kind == EnemyKind.Shade ? 2f : 1f;
             // ---- defence layer (data-driven) --------------------------------
+            // A boss pattern's opening (HitScale > 1) is a real opening: no shield, no guard.
+            var open = HitScale > 1f;
+            if (!open && (ShieldUp || def != null && def.frontShield) && !crush && !GuardBroken)
+            {
+                // A shield faces one way. From the front a light hit only wears the
+                // guard down; from behind, with a heavy, or once it breaks, he is open.
+                var toFrom = from - transform.position; toFrom.y = 0f;
+                if (toFrom.sqrMagnitude < 0.01f || Vector3.Angle(transform.forward, toFrom) < 80f)
+                {
+                    ShieldBlocks++;
+                    Posture -= amount * guarded * postureMul * 1.3f;
+                    _postureIdleT = def != null ? def.postureRegenDelay : 1.6f;
+                    if (Posture <= 0f) BreakGuard();
+                    UI.FloatingText.Spawn(transform.position + Vector3.up * 2.2f, GuardBroken ? "SHIELD BROKEN" : "SHIELD",
+                        new Color(0.72f, 0.8f, 0.95f), 0.95f);
+                    UI.FxPools.Sparks(transform.position + transform.forward * 0.5f + Vector3.up * 1.2f, new Color(0.85f, 0.9f, 1f), 8);
+                    Sfx3D.ImpactAt(transform.position + Vector3.up * 1.2f, Sfx3D.ImpactKind.Guard, 1f);
+                    _rig?.PlayOneShot(RigPose.BlockHit, 0.5f);
+                    return 0f;
+                }
+            }
             if (def != null)
             {
                 // Guard: a samurai in stance turns a light hit aside entirely.
                 // A raised guard always blocks a light hit; a cold block is a roll.
                 // Reading enemies raise it against the wind-up (ReadPlayer), so for
                 // them the roll mostly never happens — the block was earned.
-                if (!crush && (_guardT > 0f || Random.value < Mathf.Min(0.85f, def.blockChance * Difficulty.Now.DefenseScale)))
+                if (!crush && !open && (_guardT > 0f || Random.value < Mathf.Min(0.85f, def.blockChance * Difficulty.Now.DefenseScale)))
                 {
                     _guardT = 0f;
                     _attackCd = Mathf.Min(_attackCd, 0.35f); // riposte window
@@ -1646,6 +1925,7 @@ namespace Emberline.Enemies
                 // damage without becoming immune to real hits.
                 amount = Mathf.Max(1f, amount - def.armor);
             }
+            amount *= guarded;
             // Grunt on damage that actually lands, throttled so a flurry does not
             // stack four voices on the same body.
             if (Time.time - _lastGrunt > 0.35f)
@@ -1662,10 +1942,13 @@ namespace Emberline.Enemies
             // window a duel boss shrugs most of a swing's HP damage (it went
             // into their guard), and the broken-guard window is where the real
             // HP punish lands. One or the other, never both.
+            var jab = SkillCombat.On && def != null && !IsRanged && _playerCombat != null && _playerCombat.Jabbing;
+            if (jab && !OpenToPunish && !IsBoss) amount *= SkillCombat.Glance;
             if (_guardBreakT > 0f) amount *= 1.5f;
             else if (BossDuel) amount *= DuelResist;
             var hpBefore = Hp;
             Hp -= amount;
+            if (HpFloor > 0f && Hp < HpFloor) { amount = Mathf.Max(0f, hpBefore - HpFloor); Hp = Mathf.Min(hpBefore, HpFloor); }
             CombatLog.PlayerHit(def, def != null ? def.id : kind.ToString(), amount, hpBefore, Hp, Posture, crush, maxHp);
             _rig?.Flash();
             if (Hp <= 0)
@@ -1710,13 +1993,36 @@ namespace Emberline.Enemies
             // Every hit chips the guard; a crush chips it hard. Break it and the
             // fight opens up. This is what stops an enemy from calmly trading HP.
             _postureIdleT = def != null ? def.postureRegenDelay : 1.6f;
+            // Skill combat: jabs wear a guard slowly. Parries, heavies and openings break it.
             if (_guardBreakT <= 0f)
             {
-                Posture -= (crush ? amount * 1.9f : amount) * postureMul;
+                Posture -= jab && !OpenToPunish ? amount * 0.6f : (crush ? amount * 1.9f : amount) * postureMul;
                 if (Posture <= 0f)
                 {
                     if (_state == State.Windup) SetRing(false);
                     ApplyReaction(Player.HitReaction.GuardBreak, from);
+                    return amount;
+                }
+            }
+
+            if (jab && !GuardBroken && !IsBoss)
+            {
+                if (Unflinching && !OpenToPunish) { SkillCombat.Armoured++; return amount; }
+                // Past the start of his swing a jab hurts him but does not stop him.
+                if (_state == State.Windup && (_string != null || _t < (_windupTotal > 0f ? _windupTotal : Windup) * 0.7f))
+                {
+                    SkillCombat.Armoured++;
+                    UI.FxPools.Sparks(transform.position + Vector3.up * 1.3f, new Color(1f, 0.75f, 0.45f), 6);
+                    return amount;
+                }
+                // And he will not stand for a third: he shoves out of it and swings.
+                if (_staggerCount >= 2 && !OpenToPunish)
+                {
+                    SkillCombat.Reversals++;
+                    _staggerCount = 0; _attackCd = 0f; _decisionT = 0f;
+                    _state = State.Chase;
+                    _rig?.PlayOneShot(RigPose.Block, 0.25f);
+                    UI.FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "HE PUSHES BACK", new Color(1f, 0.65f, 0.4f), 0.9f);
                     return amount;
                 }
             }
@@ -1824,6 +2130,7 @@ namespace Emberline.Enemies
                     : pick.windupOverride > 0f ? pick.windupOverride : Windup) * 1.3f;
                 _mistakeRecovery = 1.5f;
             }
+            _string = null; _spent = false;
             _pattern = pick;
             _dashAttack = pick.kind == AttackKind.DashStrike;
             _feinted = false;
@@ -1834,6 +2141,7 @@ namespace Emberline.Enemies
             if (!cold) windup = Mathf.Max(0.3f, windup * 0.7f);          // punishes are faster, never unreadable
             if (pick.category == AttackCategory.Delayed) windup *= 1.55f; // the held beat is the point
             if (_moraleAggroT > 0f) windup = Mathf.Max(0.3f, windup * 0.85f);
+            windup *= WindupScale;
             _t = windup;
             _windupTotal = windup;
             _state = State.Windup;
@@ -2226,11 +2534,29 @@ namespace Emberline.Enemies
         private Vector3 Strafe(Vector3 to)
         {
             var n = to.normalized;
+            if (Sections.SideScroll.Mapping)
+            {
+                // On the side line a sidestep points into the screen and the rail
+                // clamps it away, which left circlers standing still and flankers
+                // rushing. Step in and out along the line instead: footsies.
+                if ((_footsieT -= Time.deltaTime) <= 0f)
+                {
+                    _footsieT = Random.Range(0.5f, 1.3f);
+                    _footsieSide = -_footsieSide;
+                }
+                return n * (_footsieSide * 0.6f);
+            }
             return new Vector3(-n.z, 0, n.x) * (_strafeSide * 0.55f);
         }
 
         private void Face(Vector3 to)
         {
+            // A shield is slow to come round: get behind him and there is a moment to use.
+            if (SkillCombat.On && def != null && def.frontShield && Vector3.Dot(transform.forward, to) < 0f)
+            {
+                if ((_turnT += Time.deltaTime) < 0.75f) return;
+            }
+            _turnT = 0f;
             if (to.sqrMagnitude > 0.01f)
                 transform.rotation = Quaternion.LookRotation(to.normalized);
         }
@@ -2300,6 +2626,7 @@ namespace Emberline.Enemies
 
         private void SetRing(bool active)
         {
+            if (!active && _mark != null) _mark.gameObject.SetActive(false);
             if (_ring == null) return;
             _ring.gameObject.SetActive(active);
             if (!active) return;

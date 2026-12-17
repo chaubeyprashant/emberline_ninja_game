@@ -328,7 +328,7 @@ namespace Emberline.Core
                 phase = 0f;
             }
 
-            _cycle += dt * (7f + 6f * move01);
+            _cycle += dt * (7f + 6f * move01) * (gait < 0f ? -0.75f : 1f);
             Apply(pose, phase, dt);
 
             if (_trail != null)

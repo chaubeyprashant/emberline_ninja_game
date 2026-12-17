@@ -28,6 +28,11 @@ namespace Emberline.Sections
             public float toughness;
             [Tooltip("Above zero: walks this far either side, unaware, until it notices Renzo.")]
             public float patrol;
+            [Tooltip("Above zero: how far a patrolling guard sees ahead (default 8).")]
+            public float sight;
+            public SideTactics.Role role;
+            [Tooltip("Above zero: comes this many seconds after the fight opens, with a warning.")]
+            public float after;
         }
 
         public Kind kind;
@@ -64,16 +69,36 @@ namespace Emberline.Sections
         public float blink;
         [Tooltip("Boss: the name story shots use for him, and a scene to open the fight instead of a name card.")]
         public string bossCast = "", introBeat = "";
+        /// <summary>The boss fight's own mechanics; None keeps the plain phased fight.</summary>
+        public BossPattern.Style bossStyle;
         [Tooltip("A second wave that arrives when the first is down; the gate stays shut for it.")]
         public Spawn[] secondWave = Array.Empty<Spawn>();
         public string waveBanner = "";
         public GameObject[] waveProps = Array.Empty<GameObject>();
         private bool _waved;
+        [Tooltip("A duel broken off: at this share of his health he steps back and goes on ahead.")]
+        public float yieldAt;
+        public string yieldText = "";
+        public static int Yields;
+        private bool _yielded;
+        [Tooltip("Ambush: what they hide in. It shakes for springDelay seconds before they come out.")]
+        public GameObject[] hideouts = Array.Empty<GameObject>();
+        public float springDelay;
+        [Tooltip("Hazards that work only while this fight is on.")]
+        public GameObject[] fightHazards = Array.Empty<GameObject>();
 
         private bool _fired, _cleared;
         private readonly List<EnemyBrain> _group = new();
 
         private void Reset() => GetComponent<BoxCollider>().isTrigger = true;
+
+        /// <summary>A piece or keepsake already held from before a retry.</summary>
+        public void MarkTaken()
+        {
+            _fired = true;
+            if (gate != null) gate.SetActive(false);
+            foreach (var lit in waveProps) if (lit != null) lit.SetActive(true);
+        }
 
         private void OnTriggerEnter(Collider other)
         {
@@ -96,6 +121,7 @@ namespace Emberline.Sections
                         SectionDirector.Instance?.Speak(beatId);
                     break;
                 case Kind.Collectible:
+                    SectionRuntime.Keep(this);
                     if (piece)
                     {
                         SectionRuntime.TakePiece(banner);
@@ -107,16 +133,9 @@ namespace Emberline.Sections
                 case Kind.PursuitStart: pursuer?.Begin(); break;
                 case Kind.PursuitStop: pursuer?.End(); break;
                 case Kind.Encounter:
-                    foreach (var s in spawns)
-                    {
-                        var b = SectionRuntime.Spawn(s.kind, s.foeDef, s.position, s.unaware, s.alert,
-                            SideScroll.Rail != null ? SideScroll.Rail : rail, leash.x, leash.y);
-                        if (b != null && s.toughness > 0f) { b.maxHp *= s.toughness; b.SyncHpToMax(); }
-                        if (b != null) _group.Add(b);
-                        if (b != null && (s.unaware || s.patrol > 0f)) { _sneak.Add(b); SectionRuntime.Patrols++; }
-                        if (b != null && s.patrol > 0f)
-                            SectionPatrol.Attach(b, SideScroll.Rail != null ? SideScroll.Rail : rail, s.patrol);
-                    }
+                    if (springDelay > 0f) StartCoroutine(Spring());
+                    else SpawnGroup();
+                    foreach (var h in fightHazards) if (h != null) h.SetActive(true);
                     if (blink > 0f && _group.Count > 0)
                     {
                         var shade = gameObject.AddComponent<ShadeBlink>();
@@ -125,9 +144,62 @@ namespace Emberline.Sections
                     if (gate != null) gate.SetActive(true);
                     SectionRuntime.Encounters++;
                     if (phaseBeats.Length > 0 && _group.Count > 0) Introduce(_group[0], spawns[0].foeDef);
+                    if (bossStyle != BossPattern.Style.None && _group.Count > 0)
+                        BossPattern.Attach(_group[0], bossStyle, leash.x, leash.y);
                     break;
             }
             SectionRuntime.Say(banner);
+        }
+
+        /// <summary>An ambush gives itself away first: the cover shakes, then they come out of it.</summary>
+        private System.Collections.IEnumerator Spring()
+        {
+            Hazard.Warned(springDelay);
+            Hazard.Ambushes++;
+            var home = new Vector3[hideouts.Length];
+            for (var i = 0; i < hideouts.Length; i++) if (hideouts[i] != null) home[i] = hideouts[i].transform.position;
+            Sfx3D.Cloth(transform.position, 0.9f);
+            for (var t = 0f; t < springDelay; t += Time.deltaTime)
+            {
+                for (var i = 0; i < hideouts.Length; i++)
+                    if (hideouts[i] != null) hideouts[i].transform.position = home[i] + new Vector3(Mathf.Sin(t * 34f + i) * 0.09f, 0f, 0f);
+                yield return null;
+            }
+            for (var i = 0; i < hideouts.Length; i++)
+                if (hideouts[i] != null) { hideouts[i].transform.position = home[i]; UI.FxPools.Puff(home[i] + Vector3.up, new Color(0.3f, 0.42f, 0.25f), 14); }
+            SpawnGroup();
+        }
+
+        private void SpawnGroup()
+        {
+            foreach (var s in spawns)
+            {
+                if (s.after > 0f) { _coming++; StartCoroutine(Late(s)); continue; }
+                var b = SectionRuntime.Spawn(s.kind, s.foeDef, s.position, s.unaware, s.alert,
+                    SideScroll.Rail != null ? SideScroll.Rail : rail, leash.x, leash.y);
+                if (b != null) SideTactics.Attach(b, s.role, leash.x, leash.y);
+                if (b != null && s.toughness > 0f) { b.maxHp *= s.toughness; b.SyncHpToMax(); }
+                if (b != null) _group.Add(b);
+                if (b != null && (s.unaware || s.patrol > 0f)) { _sneak.Add(b); SectionRuntime.Patrols++; }
+                if (b != null && s.patrol > 0f)
+                    SectionPatrol.Attach(b, SideScroll.Rail != null ? SideScroll.Rail : rail, s.patrol, s.sight);
+            }
+        }
+
+        private int _coming;
+
+        /// <summary>Someone who arrives once the fight is on: called out, and never right on top of him.</summary>
+        private System.Collections.IEnumerator Late(Spawn s)
+        {
+            yield return new WaitForSeconds(Mathf.Max(0f, s.after - 1f));
+            var motor = SceneRefs.Motor;
+            SectionRuntime.Say(motor != null && s.position.x < motor.transform.position.x ? "SOMEONE IS BEHIND YOU" : "ANOTHER ONE AHEAD");
+            Hazard.Warned(1f);
+            for (var t = 0f; t < 1f; t += 0.2f) { UI.FxPools.Puff(s.position, new Color(0.35f, 0.32f, 0.4f), 4); yield return new WaitForSeconds(0.2f); }
+            while (motor != null && Mathf.Abs(motor.transform.position.x - s.position.x) < 3f) yield return null;
+            var b = SectionRuntime.Spawn(s.kind, s.foeDef, s.position, false, true, SideScroll.Rail != null ? SideScroll.Rail : rail, leash.x, leash.y);
+            if (b != null) { if (s.toughness > 0f) { b.maxHp *= s.toughness; b.SyncHpToMax(); } SideTactics.Attach(b, s.role, leash.x, leash.y); _group.Add(b); }
+            _coming--;
         }
 
         /// <summary>A boss gets his entrance: the camera, his name and his line.</summary>
@@ -154,6 +226,20 @@ namespace Emberline.Sections
                 if (b != null && (b.Dead || b.Hp < b.maxHp - 0.5f)) { _sneak.Clear(); return; }
             foreach (var b in _sneak)
                 if (b != null && !b.Unaware) { SectionRuntime.Spotted = true; _sneak.Clear(); return; }
+        }
+
+        /// <summary>He has seen enough for now: he breaks off and is waiting further on.</summary>
+        private void Yield()
+        {
+            if (yieldAt <= 0f || _yielded || !_fired || _group.Count == 0 || _group[0] == null) return;
+            var boss = _group[0];
+            boss.HpFloor = boss.maxHp * yieldAt * 0.98f;
+            if (boss.Hp > boss.maxHp * yieldAt) return;
+            _yielded = true; Yields++;
+            UI.FxPools.Puff(boss.transform.position + Vector3.up, new Color(0.3f, 0.3f, 0.36f), 22);
+            Sfx3D.Cloth(boss.transform.position, 1f);
+            SectionRuntime.Say(yieldText);
+            boss.gameObject.SetActive(false);
         }
 
         private void Phases()
@@ -221,8 +307,9 @@ namespace Emberline.Sections
         {
             Watch();
             Phases();
+            Yield();
             Reinforce();
-            if (!_fired || _cleared || kind != Kind.Encounter || _group.Count == 0) return;
+            if (!_fired || _cleared || _coming > 0 || kind != Kind.Encounter || _group.Count == 0) return;
             foreach (var b in _group)
                 if (b != null && !b.Dead && b.isActiveAndEnabled) return;
             if (!_waved && secondWave.Length > 0)
@@ -239,6 +326,10 @@ namespace Emberline.Sections
                 return;
             }
             _cleared = true;
+            foreach (var h in fightHazards) if (h != null) h.SetActive(false);
+            // A gated fight won is never fought twice.
+            var won = Core.SceneRefs.Motor;
+            if (gate != null && won != null && won.Grounded) SectionRuntime.SetCheckpoint(won.transform.position + Vector3.up * 0.1f, quiet: true);
             if (gate != null) gate.SetActive(false);
             SectionRuntime.Say(string.IsNullOrEmpty(clearedBanner) ? "CLEAR" : clearedBanner);
         }

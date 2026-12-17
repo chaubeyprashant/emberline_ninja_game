@@ -37,6 +37,8 @@ namespace Emberline.DebugTools
 
         public float settle = 6f, sample = 20f, fightSample = 30f;
         public int fps;
+        /// <summary>Side-scroll levels to measure instead of the region, by section id: <c>sections=14-30-46</c>.</summary>
+        public string sections;
         /// <summary>Editor: render the game camera to Logs/tour_*.png at each stop.</summary>
         public bool shots;
         /// <summary>Hold explore's clock at 21:00 so lanterns and fires are lit.</summary>
@@ -83,6 +85,7 @@ namespace Emberline.DebugTools
                 else if (o == "render") run.render = true;
                 else if (o == "breakdown") run.breakdown = true;
                 else if (o == "ab") { run.render = true; run.ab = true; }
+                else if (o.StartsWith("sections=")) run.sections = o.Substring(9);
             }
             return run;
         }
@@ -157,6 +160,8 @@ namespace Emberline.DebugTools
                 yield return Measure("menu", "Main menu idle", sample);
             }
 
+            if (!string.IsNullOrEmpty(sections)) { yield return Sections(); yield break; }
+
             if (Session.Mode != LaunchMode.Explore) gm.LaunchExplore();
             wait = Time.realtimeSinceStartup + 60f;
             while (Time.realtimeSinceStartup < wait)
@@ -200,6 +205,55 @@ namespace Emberline.DebugTools
             yield return Measure("fight8", "Eight-enemy fight at Yorune", fightSample);
             yield return Shot("fight8");
 
+            Finish(0, null);
+        }
+
+        /// <summary>Each level at five spots along its path, standing still, so two builds measure the same views.</summary>
+        private IEnumerator Sections()
+        {
+            if (fps > 0)
+            {
+                if (PerfGovernor.Instance != null) PerfGovernor.Instance.enabled = false;
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = fps;
+            }
+            foreach (var raw in sections.Split('-'))
+            {
+                if (!int.TryParse(raw, out var id)) continue;
+                var scene = Emberline.Sections.SectionDefs.Get(id).scene;
+                SceneRefs.Game.LaunchSection(id);
+                yield return null;
+                var gm = (GameManager)null;
+                var wait = Time.realtimeSinceStartup + 60f;
+                while (Time.realtimeSinceStartup < wait)
+                {
+                    gm = SceneRefs.Game;
+                    if (gm != null && SceneManager.GetActiveScene().name == scene && SceneRefs.Motor != null)
+                    {
+                        if (gm.State == GameManager.Phase.Intro) gm.BeginMission();
+                        if (gm.State == GameManager.Phase.Playing) break;
+                    }
+                    yield return null;
+                }
+                if (gm == null || gm.State != GameManager.Phase.Playing) { Finish(3, $"section {id} never started"); yield break; }
+                gm.PlayerHealth?.SetMax(100000f);
+                var rail = Emberline.Sections.SideScroll.Rail != null ? Emberline.Sections.SideScroll.Rail
+                    : FindAnyObjectByType<Emberline.Sections.SectionRail>();
+                for (var i = 0; i < 5; i++)
+                {
+                    _arriveWorst = 0f;
+                    var s = rail.Length * (0.1f + 0.18f * i);
+                    for (var tries = 0; tries < 12; tries++, s += 1.5f)
+                    {
+                        var at = rail.PointAt(s);
+                        if (!Physics.Raycast(new Vector3(at.x, at.y + 40f, at.z), Vector3.down, out var hit, 80f,
+                                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                        Emberline.Sections.SectionRuntime.Place(hit.point + Vector3.up * 0.1f);
+                        break;
+                    }
+                    yield return Measure($"s{id}_{i}", $"{scene} {i}", sample);
+                }
+            }
             Finish(0, null);
         }
 

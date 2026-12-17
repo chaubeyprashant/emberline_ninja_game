@@ -14,6 +14,13 @@ namespace Emberline.Sections
         public float delay = 1.0f, respawn = 5f;
         public Renderer[] renderers;
         public Collider solid;
+        [Tooltip("The next span of the same bridge: it starts to go this long after this one.")]
+        public CollapsePlatform next;
+        public float lag = 0.5f;
+        private bool _passed;
+
+        /// <summary>The span before it has gone: this one follows.</summary>
+        public void Begin() { if (_state == State.Idle) { _state = State.Shaking; _t = 0f; _passed = false; Hazard.Warned(delay); Sfx3D.Creak(transform.position, 0.7f); } }
 
         private enum State { Idle, Shaking, Falling, Gone }
         private State _state;
@@ -33,14 +40,14 @@ namespace Emberline.Sections
                     var motor = SceneRefs.Motor;
                     if (motor != null && motor.Grounded && OnTop(motor.transform.position))
                     {
-                        _state = State.Shaking;
-                        _t = 0f;
+                        Begin();
                     }
                     break;
                 }
                 case State.Shaking:
                 {
                     _t += Time.deltaTime;
+                    if (!_passed && next != null && _t >= lag) { _passed = true; next.Begin(); }
                     transform.position = _home + new Vector3(Mathf.Sin(_t * 70f), 0f, 0f) * 0.04f
                                          + Vector3.down * (Mathf.Sin(_t * 55f) * 0.02f);
                     Tint(Color.Lerp(Color.white, new Color(1f, 0.55f, 0.3f), _t / delay));

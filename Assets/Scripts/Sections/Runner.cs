@@ -17,7 +17,7 @@ namespace Emberline.Sections
         public string startText = "HE IS RUNNING — DO NOT LOSE HIM", awayText = "HE IS GETTING AWAY";
         private Transform _figure;
         private CharacterRig _rig;
-        private float _x, _y;
+        private float _x, _y, _land;
         private bool _done;
 
         public static int Escapes;
@@ -49,7 +49,9 @@ namespace Emberline.Sections
             _x = Mathf.Min(to, Mathf.Max(_x + speed * Time.deltaTime, px + 4f));
             var hit = Physics.Raycast(new Vector3(_x, 14f, 0f), Vector3.down, out var h, 30f,
                 Player.TraversalProbe.Mask, QueryTriggerInteraction.Ignore);
-            _y = Mathf.MoveTowards(_y, hit && h.point.y > -2f ? h.point.y : _y + 1f, 9f * Time.deltaTime);
+            if (hit && h.point.y > -2f) _land = h.point.y;
+            // Over a gap: a hop above the last ground, however wide it is.
+            _y = Mathf.MoveTowards(_y, hit && h.point.y > -2f ? _land : _land + 0.8f, 9f * Time.deltaTime);
             _figure.SetPositionAndRotation(new Vector3(_x, _y, 0.9f), Quaternion.Euler(0f, 90f, 0f));
             if (_rig != null) _rig.move01 = 1f;
 

@@ -22,6 +22,10 @@ namespace Emberline.Core
         /// 1 a sprint (PlayerLocomotion.GaitBlend).
         /// </summary>
         [System.NonSerialized] public float move01;
+        /// <summary>Which way the legs go: 1 forwards, below zero stepping back.</summary>
+        [System.NonSerialized] public float gait = 1f;
+        /// <summary>Playing a single move (a strike, a back-step), not the walk.</summary>
+        public virtual bool InOneShot => false;
 
         /// <summary>Ground, crouch or swim locomotion. Ignored by rigs without the states.</summary>
         public virtual void SetLocoMode(LocoMode mode) { }
