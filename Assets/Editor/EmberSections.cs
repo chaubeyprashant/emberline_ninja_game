@@ -1654,12 +1654,34 @@ namespace Emberline.EditorTools
                 return this;
             }
 
+            private readonly List<(float x0, float x1, float y)> _banks = new();
+
+            /// <summary>Land behind every long high stretch so far, with trees on it: without it the scenery stands in the
+            /// valley, hidden by the road. Call before Landmarks, which then stand on it.</summary>
+            public Journey Banks(string mat, params string[] trees)
+            {
+                foreach (var (x0, x1, top) in _w.Ground.ToArray())
+                {
+                    if (top < 1.2f || x1 - x0 < 5f) continue;
+                    var y = top - 0.5f;
+                    _w.Box("Bank", new Vector3((x0 + x1) * 0.5f, (y - 1.4f) * 0.5f, 9.2f), new Vector3(x1 - x0, y + 1.4f, 12f), mat, collide: false);
+                    _banks.Add((x0, x1, y));
+                    for (var x = x0 + 2f; x < x1 - 1f; x += 4.5f + (x * 5f) % 3f)
+                        _w.Prop(trees[(int)(x * 3f) % trees.Length], new Vector3(x, y, 9f + (x * 11f) % 5f), (x * 47f) % 360f, 1.6f + (x * 3f) % 0.9f);
+                }
+                return this;
+            }
+
             /// <summary>Buildings and camp pieces behind the road, from here to wherever the level is when it is called.</summary>
             public Journey Landmarks(float from, float every, float scale, params string[] props)
             {
                 var i = 0;
                 for (var x = from; x < _x; x += every + (x * 7f) % 5f, i++)
-                    _w.Prop(props[i % props.Length], new Vector3(x, -1.2f, 8f + x * 3f % 4f), 180f + (x * 13f) % 30f - 15f, scale);
+                {
+                    var y = -1.2f;
+                    foreach (var b in _banks) if (x >= b.x0 && x <= b.x1) y = b.y;
+                    _w.Prop(props[i % props.Length], new Vector3(x, y, 8f + x * 3f % 4f), 180f + (x * 13f) % 30f - 15f, scale);
+                }
                 return this;
             }
 
@@ -2968,42 +2990,46 @@ namespace Emberline.EditorTools
 
         /// <summary>67: every room a clue, then they come to burn it.</summary>
         private static Vector3 TheBrokenMask(Transform root) => new Journey(root, "Env_dirt", "Env_woodDark")
-            .Note("SOMEBODY KEEPS IT CLEAN").Gap().Note("EVERY ROOM IS A CLUE").Climb(null, true).Bridge()
+            .Note("SOMEBODY KEEPS IT CLEAN").Room("EVERY ROOM IS A CLUE", 18f, null, false)
+            .Terraces("Env_wood", "Env_woodDark", true, 0.9f, 1.7f, 0.9f).Secret()
             .Fight("THEY CAME TO BURN IT", true, false, false, EnemyKind.Assassin, EnemyKind.Bandit)
-            .Scene("mask_fire").Rocks().Gap().Climb()
+            .Scene("mask_fire").BurningPath(3)
             .Hold("BEFORE YOU CAN READ IT", "ARCHERS WITH FIRE ARROWS", true,
                 new[] { EnemyKind.Assassin, EnemyKind.Ranged }, new[] { EnemyKind.RogueNinja, EnemyKind.Ranged })
-            .Bridge()
             .Barricade("THE DOOR IS JAMMED — BREAK IT").Vents(2)
-            .Fight("THE ROOF IS CATCHING", true, false, true, EnemyKind.Ranged, EnemyKind.Assassin)
-            .Climb(null, true).Gap()
+            .Roofs(4, true, "Env_jpk_Thatch", "Env_jpk_Plaster", "Env_woodDark")
+            .Fight("THE ROOF IS CATCHING", true, false, true, EnemyKind.Ranged, EnemyKind.Assassin).Gap()
+            .Landmarks(14f, 15f, 2.5f, "jpk_minka_m", "jpk_hokora", "jpk_kura", "jpk_minka_s_lit")
             .End("mask_end", "TheBrokenMask", 439, "stump_old", "qn_pine_4", "qn_broad_3");
 
         /// <summary>68: alone to the meeting, and then back to back.</summary>
         private static Vector3 TheConfession(Transform root) => new Journey(root, "Env_dirtDark", "Env_stoneDark")
             // Survival, then a timed escape: back to back until they stop coming, then out before the pass is shut.
-            .Note("ALONE. NO GUARDS.").Gap().Climb(null, true)
-            .Scene("jin_confession").Bridge()
-            .Fight("KAGEHIRA'S ASSASSINS", true, false, false, EnemyKind.Assassin, EnemyKind.Assassin)
-            .Gap().Climb()
+            .Note("ALONE. NO GUARDS.").RopeBridge(5).Rise(4, "Env_dirt", "Env_stoneDark", keep: true, lamp: "jpk_toro")
+            .Scene("jin_confession")
+            .Ambush("KAGEHIRA'S ASSASSINS", EnemyKind.Assassin, EnemyKind.Assassin)
             .Hold("THEY CAME FOR BOTH OF YOU", "BACK TO BACK", false,
                 new[] { EnemyKind.Assassin, EnemyKind.Ranged }, new[] { EnemyKind.RogueNinja, EnemyKind.Assassin })
             .Scene("confess_after")
-            .Timed(26f, j => j.Rocks().Gap().Fight("THE LAST OF THEM", false, false, false, EnemyKind.Assassin, EnemyKind.RogueNinja).Bridge(),
+            .Timed(28f, j => j.Pillars(3, "Env_dirt").Fight("THE LAST OF THEM", false, false, false, EnemyKind.Assassin, EnemyKind.RogueNinja).Gap(),
                 say: new[] { "THEY ARE CLOSING THE PASS — RUN", "HALFWAY TO THE PASS", "THE GATE IS COMING DOWN", "THE PASS IS SHUT" })
-            .Climb(null, true).Gap()
+            .Drop(3, "Env_dirt", "Env_stoneDark").Road(4f).Secret().Logs(2)
+            .Banks("Env_dirt", "qn_pine_4", "rock_tallA", "qn_pine_5")
+            .Landmarks(18f, 17f, 3.4f, "rock_tallA", "jpk_torii", "rock_tallE", "jpk_hokora")
             .End("confess_end", "TheConfession", 443, "stump_old", "qn_pine_5", "stump_round");
 
         /// <summary>69: he lets them loose, and you watch how they break.</summary>
         private static Vector3 LastWarning(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
-            .Note("HE IS ALREADY THERE").Gap().Climb(null, true)
+            .Note("HE IS ALREADY THERE").Rise(3, lamp: "jpk_toro")
             .Fight("WATCH HOW THEY BREAK", true, false, false, EnemyKind.Samurai, EnemyKind.Assassin)
-            .Scene("warning_rage").Bridge().Rocks()
+            .Scene("warning_rage").Rise(3, keep: true, lamp: "jpk_toro")
             .ShieldWall("HE LETS THEM LOOSE", EnemyKind.Samurai)
-            .Scene("jin_warning").Gap().Climb()
+            .Scene("jin_warning").Pillars(4).Blades()
             .Hold("HOLD THE STEPS", "DOWN THE STEPS", false,
                 new[] { EnemyKind.Samurai, EnemyKind.Assassin }, new[] { EnemyKind.Samurai, EnemyKind.Samurai })
-            .Climb(null, true).Gap()
+            .Drop(3).Road(4f).Secret().Drop(3).Road(4f).Gap()
+            .Banks("Env_stoneDark", "qn_pine_4", "stone_tallB", "qn_pine_5")
+            .Landmarks(12f, 16f, 3f, "jpk_torii", "castle_flag", "jpk_toro", "castle_wall-pillar")
             .End("warning_end", "LastWarning", 449, "stump_old", "qn_pine_4", "stump_round");
 
         /// <summary>70: only the two of you.</summary>
@@ -3023,83 +3049,86 @@ namespace Emberline.EditorTools
 
         /// <summary>71: the climb itself is the enemy; their own dead line the road.</summary>
         private static Vector3 MountainRoad(Transform root) => new Journey(root, "Env_stone", "Env_stoneDark")
-            .Note("THE ROAD IS THE ENEMY").Gap().Climb(null, true).Rocks()
-            .Note("THEIR OWN DEAD, IN THE SNOW").Gap().Climb()
-            .Scene("ascent_frozen").Secret()
-            .Fight("THE FIRST GARRISON", true, false, false, EnemyKind.Bandit, EnemyKind.PikeGuard)
-            .Rocks().Gap().Climb(null, true)
-            .Ridge("ARCHERS IN THE BLIZZARD", 2)
-            .Gap().Climb()
-            .Fight("THE LAST POST BELOW THE CAMP", true, false, true, EnemyKind.PikeGuard, EnemyKind.Samurai)
-            .Climb(null, true).Gap()
+            .Note("THE ROAD IS THE ENEMY").Terraces("Env_stone", "Env_stoneDark", true, 1.1f, 2f, 3f, 2.1f).Rocks()
+            .Note("THEIR OWN DEAD, IN THE SNOW").RopeBridge(5)
+            .Scene("ascent_frozen").Cave("OUT OF THE WIND, FOR A MOMENT", 26f).Secret()
+            .RockFight("THE FIRST GARRISON", EnemyKind.Bandit, EnemyKind.PikeGuard)
+            .Rise(5, keep: true).Ridge("ARCHERS IN THE BLIZZARD", 2)
+            .Pillars(4).Logs(2)
+            .Fight("THE LAST POST BELOW THE CAMP", true, false, true, EnemyKind.PikeGuard, EnemyKind.Samurai).Gap()
+            .Banks("Env_stone", "qn_pine_4", "rock_tallE", "qn_pine_1")
+            .Landmarks(10f, 12f, 4.6f, "rock_tallA", "rock_tallE", "rock_tallC", "stone_tallB")
             .End("ascent_end", "MountainRoad", 461, "qn_pine_4", "qn_pine_1", "stump_old");
 
         /// <summary>72: the guns that cover the road — get in quiet, spike them, get out loud.</summary>
         private static Vector3 FrozenCamp(Transform root) => new Journey(root, "Env_stone", "Env_stoneDark")
-            .Note("THE GUNS COVER THE ROAD").Gap().Climb(null, true)
+            .Note("THE GUNS COVER THE ROAD").Stream(4)
             .Sneak("THE CAMP SLEEPS IN THE COLD", true, EnemyKind.Bandit, EnemyKind.PikeGuard)
-            .Gap().Climb()
-            .FirePoint("THE FIRST GUN", EnemyKind.Bandit)
-            .Rocks().Gap()
+            .Terraces("Env_stone", "Env_stoneDark", true, 1f, 1.8f, 0.8f)
+            .FirePoint("THE FIRST GUN", EnemyKind.Bandit).Cave("UNDER THE GUN ROAD", 20f)
             .FirePoint("THE SECOND GUN", EnemyKind.PikeGuard)
             .Scene("guns_alarm")
             .Powder("THE POWDER STORE", EnemyKind.Bandit, EnemyKind.Bomber)
-            .Climb(null, true).Gap()
             .Barred("SPIKE BOTH GUNS")
             .Fight("THEY KNOW NOW", true, false, true, EnemyKind.Samurai, EnemyKind.Bandit, EnemyKind.Ranged)
-            .Climb(null, true).Gap()
+            .Barricade("OUT THROUGH THE PALISADE", 18f).Pillars(3)
+            .Landmarks(12f, 12f, 2.8f, "survival_tent", "jpk_saku", "survival_tent-canvas", "weaponrack", "jpk_yagura")
             .End("guns_end", "FrozenCamp", 463, "qn_pine_5", "qn_pine_4", "stump_old");
 
         /// <summary>74: through the barricades and up the wall, to the man who holds it.</summary>
         private static Vector3 OuterWall(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
-            .Note("THE OUTER WALL").Gap().Climb(null, true)
-            .Barricade("BREAK THE BARRICADE")
+            .Note("THE OUTER WALL").Barricade("BREAK THE BARRICADE")
             .Fight("THE WALL'S PICKETS", true, false, true, EnemyKind.PikeGuard, EnemyKind.Ranged)
-            .Scene("wall_tsuru").Gap().Climb()
+            .Scene("wall_tsuru").Rise(4, "Env_stone", "Env_stoneDark", keep: true)
             .Hold("HOLD THE BREACH", "THEY COME OFF THE WALL", false,
                 new[] { EnemyKind.PikeGuard, EnemyKind.Bandit }, new[] { EnemyKind.Samurai, EnemyKind.Ranged })
-            .Tower("TOPPLE THE ARCHER TOWER", 2)
-            .Rocks().Gap().Climb(null, true)
+            .Tower("TOPPLE THE ARCHER TOWER", 2).Roofs(3, true, "Env_stone", "Env_stoneDark", "Env_woodDark")
+            .LeverGate("THE WALL'S INNER GATE — STRIKE THE LEVER").Drop(2, "Env_stone", "Env_stoneDark").Road(4f)
             .Boss(EnemyKind.EliteWarrior, "ironguard", "IRON GUARD", "THE WALL'S CAPTAIN", "wall_ironguard", false, 1.3f,
                 style: BossPattern.Style.ShieldCommander)
-            .Climb(null, true)
+            .Gap()
+            .Banks("Env_stoneDark", "qn_matsu_1", "castle_flag", "rock_tallA")
+            .Landmarks(10f, 10f, 4.4f, "castle_wall-pillar", "castle_flag", "castle_wall-pillar", "castle_tower-square-base")
             .End("wall_end", "OuterWall", 467, "qn_pine_5", "qn_matsu_1", "stump_round");
 
         /// <summary>76: up the prison tower unseen, and down it with Kanta.</summary>
         private static Vector3 PrisonTower(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
-            .Note("KANTA IS AT THE TOP").Gap().Climb(null, true)
+            .Note("KANTA IS AT THE TOP").Rise(3, "Env_stoneDark", "Env_stoneDark", lamp: "jpk_toro")
             .Sneak("THE TOWER GUARD", true, EnemyKind.PikeGuard, EnemyKind.Bandit)
-            .Climb().Gap()
+            .Rise(3, "Env_stoneDark", "Env_stoneDark", keep: true).Pillars(3, "Env_stoneDark")
             .LeverGate("STRIKE THE LEVER — THE CELL GATE")
             .Sneak("THE TURNKEYS", false, EnemyKind.Bandit, EnemyKind.Bandit)
-            .Scene("tower_kanta").Climb(null, true).Secret()
-            .Walk("KANTA", j => j.Gap().Fight("THE STAIRS DOWN", true, false, false, EnemyKind.PikeGuard, EnemyKind.Assassin).Climb(null, true))
-            .Gap().Climb()
+            .Cave("THE CELLS", 18f).Scene("tower_kanta").Secret()
+            .Walk("KANTA", j => j.Terraces("Env_stone", "Env_stoneDark", false, 0.9f, 1.7f, 0.8f).Fight("THE STAIRS DOWN", true, false, false, EnemyKind.PikeGuard, EnemyKind.Assassin))
+            .Drop(3, "Env_stoneDark", "Env_stoneDark").Road(4f).Drop(3, "Env_stoneDark", "Env_stoneDark").Road(4f)
+            .Banks("Env_stoneDark", "castle_wall-pillar", "jpk_toro", "castle_flag")
+            .Landmarks(14f, 13f, 4.2f, "castle_tower-square-base", "castle_wall-pillar", "jpk_saku", "castle_wall-pillar")
             .End("tower_end", "PrisonTower", 469, "stump_round", "qn_pine_4", "stump_old");
 
         /// <summary>77: the records room, read before the smoke takes it.</summary>
         private static Vector3 EmptyCell(Transform root) => new Journey(root, "Env_stoneDark", "Env_woodDark")
-            .Note("THE CELL IS EMPTY").Gap().Climb(null, true)
+            .Note("THE CELL IS EMPTY").Cave("SOMEBODY SWEPT THE FLOOR", 20f)
             .Clue("THE CHAINS", "SOMEONE LEFT IN A HURRY", EnemyKind.Bandit)
-            .Gap().Climb()
+            .Room("THE RECORDS ROOM", 18f, null, false).Terraces("Env_wood", "Env_woodDark", true, 1f, 1.9f, 1f)
             .Clue("THE LEDGER", "NAMES, AND WHERE THEY WENT", EnemyKind.Assassin)
-            .Scene("records_smoke")
-            .Timed(28f, j => j.Rocks().Gap().Fight("THROUGH THE SMOKE", false, false, false, EnemyKind.Assassin, EnemyKind.Bandit).Climb(),
+            .Barred("READ THE ROOM").Scene("records_smoke")
+            .Timed(28f, j => j.BurningPath(2).Fight("THROUGH THE SMOKE", false, false, false, EnemyKind.Assassin, EnemyKind.Bandit).Gap(),
                 say: new[] { "THE RECORDS ARE BURNING — OUT", "THE SMOKE IS FILLING THE HALL", "THE STAIR IS CATCHING", "TOO LATE" })
-            .Barred("READ THE ROOM")
-            .Climb(null, true).Gap()
+            .Vents(2).Secret().Roofs(3, true, "Env_jpk_Tile", "Env_wood", "Env_woodDark")
+            .Landmarks(40f, 16f, 2.8f, "jpk_kura", "jpk_saku", "jpk_toro", "jpk_kura")
             .End("records_end", "EmptyCell", 471, "stump_round", "qn_pine_4", "stump_old");
 
         /// <summary>78: the iron guard himself, in his own yard.</summary>
         private static Vector3 IronGuard(Transform root) => new Journey(root, "Env_stoneDark", "Env_stone")
-            .Note("HIS YARD").Gap().Climb(null, true)
-            .Fight("HIS DRILLED MEN", true, false, false, EnemyKind.PikeGuard, EnemyKind.Samurai)
-            .Scene("iron_toku").Rocks().Gap()
+            .Note("HIS YARD").LogFight("HIS DRILLED MEN", EnemyKind.PikeGuard, EnemyKind.Samurai)
+            .Scene("iron_toku").Pillars(5, "Env_stoneDark").Blades()
             .ShieldWall("THE SHIELD LINE", EnemyKind.Ranged)
-            .Climb(null, true).Gap().Climb()
+            .Vents(3).Secret().Stream(3, "Env_stoneDark")
+            .Rise(3, keep: true, lamp: "jpk_toro")
             .Boss(EnemyKind.EliteWarrior, "ironguard", "IRON GUARD", "THE IRON GUARD", "iron_captain", false, 1.5f,
                 style: BossPattern.Style.Giant)
-            .Climb(null, true)
+            .Drop(2).Road(4f)
+            .Landmarks(10f, 13f, 3.2f, "weaponrack", "castle_flag", "castle_wall-pillar", "jpk_yagura")
             .End("iron_end", "IronGuard", 473, "stump_round", "qn_matsu_1", "stump_old");
 
         /// <summary>79: Hoshu at the inner gate — a duel, nothing else.</summary>

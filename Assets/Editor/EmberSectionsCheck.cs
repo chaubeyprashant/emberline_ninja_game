@@ -77,7 +77,9 @@ namespace Emberline.EditorTools
         [MenuItem("Emberline/Check Story Mission 39")] public static void RunStory39() => Begin(46, EmberSections.SideGate);
         [MenuItem("Emberline/Check Story Mission 40")] public static void RunStory40() => Begin(47, EmberSections.SideGoroEnd);
 
-        [MenuItem("Emberline/Check Mode Switching")] public static void RunModes() => Begin(100, EmberSections.SideAshes);
+        /// <summary>No section has this number; 100 is story mission 87.</summary>
+        private const int ModesId = 900;
+        [MenuItem("Emberline/Check Mode Switching")] public static void RunModes() => Begin(ModesId, EmberSections.SideAshes);
 
         [MenuItem("Emberline/Check Story Mission 41")] public static void RunStory41() => Begin(48, EmberSections.SideDrowned);
         [MenuItem("Emberline/Check Story Mission 42")] public static void RunStory42() => Begin(49, EmberSections.SideVoices);
@@ -226,7 +228,7 @@ namespace Emberline.EditorTools
                         Finish(3, "exception: " + msg);
                 };
                 var id = SessionState.GetInt(Armed, 1);
-                if (id == 100)
+                if (id == ModesId)
                 {
                     yield return Modes();
                     Finish(_failed == 0 ? 0 : 1, _failed == 0 ? "all checks passed" : $"{_failed} failed");
@@ -301,13 +303,14 @@ namespace Emberline.EditorTools
                        || SceneRefs.Game.State != GameManager.Phase.Menu || Story.IntroVideo.Active != null)) yield return null;
                 var unlocked = PlayerPrefs.GetInt("story_unlocked", 1);
                 var lastBefore3D = 0;
-                for (var n = 41; lastBefore3D == 0; n++) if (SectionDefs.ForStory(n) == 0) lastBefore3D = n;
+                for (var n = 41; lastBefore3D == 0 && n <= 100; n++) if (SectionDefs.ForStory(n) == 0) lastBefore3D = n;
 
                 yield return Mode("side mission", g => g.LaunchSection(9), LaunchMode.Section, true);
                 yield return Mode("3D duel after side", g => g.LaunchDuel(0), LaunchMode.Duel, false);
                 yield return Mode("side mission after duel", g => g.LaunchSection(10), LaunchMode.Section, true);
-                PlayerPrefs.SetInt("story_unlocked", lastBefore3D);
-                yield return Mode("3D story mission after side", g => g.LaunchStory(lastBefore3D - 1), LaunchMode.Story, false);
+                // Every story mission may be a side level by now; then there is no 3D one to switch to.
+                if (lastBefore3D > 0) PlayerPrefs.SetInt("story_unlocked", lastBefore3D);
+                if (lastBefore3D > 0) yield return Mode("3D story mission after side", g => g.LaunchStory(lastBefore3D - 1), LaunchMode.Story, false);
                 PlayerPrefs.SetInt("story_unlocked", unlocked);
                 PlayerPrefs.Save();
 
@@ -829,6 +832,22 @@ namespace Emberline.EditorTools
                 return null;
             }
 
+            private Breakable _missed;
+
+            /// <summary>A fight carried him past a cage he needs: go back to its near side.</summary>
+            private bool PassedPiece(Vector3 p)
+            {
+                if (_missed == null)
+                    foreach (var b in Breakable.Active)
+                    {
+                        if (b == null || b.Done || !b.piece || b.seal != null) continue;
+                        var d = b.transform.position - p;
+                        if (d.x < -0.3f && d.x > -14f && Mathf.Abs(d.y) < 1.5f) { _missed = b; break; }
+                    }
+                if (_missed != null && (_missed.Done || _missed.transform.position.x - p.x > 1f)) _missed = null;
+                return _missed != null;
+            }
+
             private static bool BreakableAhead(Vector3 p)
             {
                 foreach (var b in Breakable.Active)
@@ -958,10 +977,11 @@ namespace Emberline.EditorTools
                         input = Mathf.Abs(sx) > 1.2f ? Mathf.Sign(sx) : faces ? 0f : Mathf.Sign(sx) * 0.3f;
                         if (Mathf.Abs(sx) <= 1.4f && faces && Time.time - lastStrike > 0.6f) { EmberInput.PressStrike(); lastStrike = Time.time; lastProgress = Time.realtimeSinceStartup; }
                     }
+                    else if (!Done && PassedPiece(p)) input = -1f;
                     else if (!Done && BreakableAhead(p))
                     {
                         // A door, lever, cage, crate or cracked wall in the way: strike it, as a player would.
-                        input = 0f;
+                        input = Vector3.Dot(_motor.Facing, Vector3.right) > 0.3f ? 0f : 0.3f;
                         if (Time.time - lastStrike > 0.32f) { EmberInput.PressStrike(); lastStrike = Time.time; }
                     }
                     else input = Done ? 0f : RunInput(p);
